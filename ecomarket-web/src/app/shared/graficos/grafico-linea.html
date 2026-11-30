@@ -1,0 +1,57 @@
+<figure class="grafico">
+  <figcaption>
+    <span>{{ titulo }}@if (subtitulo) { <small>{{ subtitulo }}</small> }</span>
+    <button type="button" class="boton-tabla" (click)="verTabla = !verTabla" [attr.aria-pressed]="verTabla">
+      {{ verTabla ? 'Ver gráfico' : 'Ver como tabla' }}
+    </button>
+  </figcaption>
+
+  @if (!verTabla) {
+    <div class="lienzo">
+      <svg #svg [attr.viewBox]="'0 0 ' + ancho + ' ' + alto" role="img" tabindex="0"
+        [attr.aria-label]="titulo + ': ' + total + ' ' + unidad + ' en ' + serie.length + ' días. Usa las flechas para recorrer los días.'"
+        (mousemove)="mover($event, svg)" (mouseleave)="activo = null" (keydown)="teclado($event)" (blur)="activo = null">
+        @for (marca of marcas; track marca.valor) {
+          <line class="rejilla" [attr.x1]="margen.izquierda" [attr.x2]="ancho - margen.derecha" [attr.y1]="marca.y" [attr.y2]="marca.y" />
+          <text class="eje" [attr.x]="margen.izquierda - 8" [attr.y]="marca.y + 4" text-anchor="end">{{ marca.valor }}</text>
+        }
+        @for (etiqueta of etiquetasX; track etiqueta.dato.fecha; let ultimo = $last; let primero = $first) {
+          <text class="eje" [attr.x]="etiqueta.x" [attr.y]="alto - 8" [attr.text-anchor]="primero ? 'start' : ultimo ? 'end' : 'middle'">{{ fechaCorta(etiqueta.dato.fecha) }}</text>
+        }
+        @if (tipo === 'barras') {
+          @for (columna of columnas; track columna.dato.fecha; let i = $index) {
+            <rect class="columna" [class.pico]="columna.pico" [class.activa]="activo === i"
+              [attr.x]="columna.x" [attr.y]="columna.y" [attr.width]="columna.ancho" [attr.height]="columna.alto" rx="5" />
+            @if (columnas.length <= 10) {
+              <text class="valor-columna" [class.pico]="columna.pico" [attr.x]="columna.x + columna.ancho / 2" [attr.y]="columna.y - 6" text-anchor="middle">{{ columna.dato.visitas }}</text>
+            }
+          }
+        } @else {
+          <path class="area" [attr.d]="area" />
+          <path class="linea" [attr.d]="linea" />
+        }
+        @if (tipo === 'linea' && puntoActivo; as punto) {
+          <line class="cruz" [attr.x1]="punto.x" [attr.x2]="punto.x" [attr.y1]="margen.arriba" [attr.y2]="alto - margen.abajo" />
+          <circle class="marcador" [attr.cx]="punto.x" [attr.cy]="punto.y" r="5" />
+        }
+      </svg>
+      @if (puntoActivo; as punto) {
+        <div class="tooltip" [style.left]="tooltipIzquierda(punto)" role="status">
+          <b>{{ punto.dato.visitas }} {{ unidad }}</b>
+          <span>{{ fechaLarga(punto.dato.fecha) }}</span>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="tabla-desplazable">
+      <table>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Visitas</th></tr></thead>
+        <tbody>
+          @for (dato of serie; track dato.fecha) {
+            <tr><td>{{ fechaLarga(dato.fecha) }}</td><td>{{ dato.visitas }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</figure>

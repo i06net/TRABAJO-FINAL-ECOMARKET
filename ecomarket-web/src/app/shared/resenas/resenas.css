@@ -1,0 +1,23 @@
+:host{display:block}
+.resenas{margin-top:36px;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.resenas-cabecera{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px;font-size:18px}
+h2{margin:0 0 6px;font-size:22px}
+.distribucion{display:grid;gap:4px;min-width:220px;margin:0;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+.distribucion li{display:grid;grid-template-columns:34px 1fr 24px;align-items:center;gap:8px}
+.barra{height:8px;border-radius:4px;background:var(--soft-2);overflow:hidden}
+.barra span{display:block;height:100%;border-radius:4px;background:var(--star)}
+.resena-form{display:grid;gap:12px;margin-bottom:22px;padding:18px;border-radius:16px;background:var(--soft)}
+.pregunta{margin:0;font-weight:700}
+.acciones{display:flex;flex-wrap:wrap;gap:10px}
+.error-form{margin:0;color:var(--danger);font-size:13px}
+.invitacion{margin:0 0 18px;color:var(--muted);font-size:14px}
+.invitacion a{color:var(--green);font-weight:600}
+.lista{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.lista li{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:16px 0;border-top:1px solid var(--line);font-size:16px}
+.autor{display:flex;align-items:center;gap:10px;font-size:14px}
+.autor em{padding:2px 8px;border-radius:10px;background:var(--soft-2);color:var(--green);font-size:11px;font-style:normal;font-weight:700}
+.inicial{display:grid;width:32px;height:32px;place-items:center;border-radius:50%;background:var(--soft-2);color:var(--green);font-weight:700}
+time{grid-column:2;grid-row:1;color:var(--muted);font-size:12px}
+.lista app-estrellas{grid-column:1/-1}
+.lista p{grid-column:1/-1;margin:0;color:var(--ink);font-size:14px;line-height:1.5}
+.vacio{display:block!important;color:var(--muted);font-size:14px}

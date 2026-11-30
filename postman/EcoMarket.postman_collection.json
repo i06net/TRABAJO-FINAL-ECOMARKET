@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "EcoMarket API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Registrar usuario",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellidos\": \"Prueba\",\n  \"correo\": \"ana@example.com\",\n  \"contrasena\": \"clave1234\",\n  \"rol\": \"consumidor\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/registro"
+      }
+    },
+    {
+      "name": "Iniciar sesion",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"ana@example.com\",\n  \"contrasena\": \"clave1234\"\n}"
+        },
+        "url": "{{baseUrl}}/api/auth/login"
+      }
+    },
+    {
+      "name": "Listar categorias",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categorias"
+      }
+    },
+    {
+      "name": "Establecimientos activos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/establecimientos"
+      }
+    },
+    {
+      "name": "Publicaciones publicadas",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/catalogo/publicaciones"
+      }
+    },
+    {
+      "name": "Mapa por distrito",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/mapa/establecimientos?distrito=Miraflores"
+      }
+    },
+    {
+      "name": "Recomendaciones",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/ia/recomendaciones"
+      }
+    }
+  ]
+}

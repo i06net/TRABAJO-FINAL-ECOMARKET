@@ -1,0 +1,523 @@
+<!-- Tarjeta vertical de producto o plato (inicio, resultados y guardados) -->
+<ng-template #tarjetaPublicacion let-publicacion>
+  <article class="card" [class.con-alerta]="conflictos(publicacion).length">
+    <div class="card-media">
+      <a [routerLink]="rutaPublicacion(publicacion)" tabindex="-1" aria-hidden="true">
+        <img [src]="imagenPublicacion(publicacion)" alt="" loading="lazy">
+      </a>
+      <button
+        type="button"
+        class="fav-button"
+        [class.saved]="savedPublications.has(publicacion.id)"
+        [attr.aria-pressed]="savedPublications.has(publicacion.id)"
+        [attr.aria-label]="savedPublications.has(publicacion.id) ? 'Guardado en favoritos' : 'Guardar ' + publicacion.nombre"
+        (click)="guardarPublicacion(publicacion)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.6 3.5 4.4 6.8-1.8 4.8-9.3 9.2-9.3 9.2Z"/></svg>
+      </button>
+    </div>
+    <div class="card-body">
+      <small class="card-type">{{ tipoPublicacion(publicacion) }} · {{ publicacion.categoria }}</small>
+      <h3><a [routerLink]="rutaPublicacion(publicacion)">{{ publicacion.nombre }}</a></h3>
+      <p class="card-meta">{{ metaPublicacion(publicacion) }}</p>
+      @if (publicacion.etiquetas?.length) {
+        <div class="chips">
+          @for (etiqueta of publicacion.etiquetas!.slice(0, 2); track etiqueta) { <span>{{ etiqueta }}</span> }
+        </div>
+      }
+      <app-alerta-alergenos [conflictos]="conflictos(publicacion)" />
+      <app-estrellas class="card-stars" [valor]="publicacion.calificacionPromedio" [total]="publicacion.totalResenas ?? 0" />
+      <div class="card-footer">
+        <b>{{ precio(publicacion.precio) }}@if (publicacion.presentacion) { · {{ publicacion.presentacion }} }</b>
+        <span class="card-actions">
+          <button
+            type="button"
+            class="mini-action"
+            [class.activo]="comparador.contiene(publicacion.id)"
+            [attr.aria-pressed]="comparador.contiene(publicacion.id)"
+            [attr.aria-label]="(comparador.contiene(publicacion.id) ? 'Quitar del comparador: ' : 'Comparar: ') + publicacion.nombre"
+            [title]="comparador.contiene(publicacion.id) ? 'Quitar del comparador' : 'Comparar'"
+            (click)="alternarComparar(publicacion)">⇄</button>
+          <a class="arrow-link" [routerLink]="rutaPublicacion(publicacion)" [attr.aria-label]="'Ver ' + publicacion.nombre">→</a>
+        </span>
+      </div>
+    </div>
+  </article>
+</ng-template>
+
+<!-- Tarjeta vertical de establecimiento (resultados) -->
+<ng-template #tarjetaLugar let-establecimiento>
+  <article class="card">
+    <div class="card-media">
+      <a [routerLink]="rutaEstablecimiento(establecimiento)" tabindex="-1" aria-hidden="true">
+        <img [src]="imagenEstablecimiento(establecimiento)" alt="" loading="lazy">
+      </a>
+      <button
+        type="button"
+        class="fav-button"
+        [class.saved]="savedEstablishments.has(establecimiento.id)"
+        [attr.aria-pressed]="savedEstablishments.has(establecimiento.id)"
+        [attr.aria-label]="savedEstablishments.has(establecimiento.id) ? 'Guardado en favoritos' : 'Guardar ' + establecimiento.nombre"
+        (click)="guardarEstablecimiento(establecimiento)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-9.3-9.2C1.5 8 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.6 3.5 4.4 6.8-1.8 4.8-9.3 9.2-9.3 9.2Z"/></svg>
+      </button>
+    </div>
+    <div class="card-body">
+      <small class="card-type">{{ establecimiento.tipo === 'restaurante' ? 'RESTAURANTE' : 'COMERCIO' }}</small>
+      <h3><a [routerLink]="rutaEstablecimiento(establecimiento)">{{ establecimiento.nombre }}</a></h3>
+      <p class="card-meta">{{ metaEstablecimiento(establecimiento) }}</p>
+      @if (etiquetasDe(establecimiento, 2).length) {
+        <div class="chips">
+          @for (etiqueta of etiquetasDe(establecimiento, 2); track etiqueta) { <span>{{ etiqueta }}</span> }
+        </div>
+      }
+      <app-estrellas class="card-stars" [valor]="establecimiento.calificacionPromedio" [total]="establecimiento.totalResenas ?? 0" />
+      <div class="card-footer">
+        <b [class.closed]="establecimiento.abiertoAhora === false">{{ horarioCorto(establecimiento) }}</b>
+        <a class="arrow-link" [routerLink]="rutaEstablecimiento(establecimiento)" [attr.aria-label]="'Ver ' + establecimiento.nombre">→</a>
+      </div>
+    </div>
+  </article>
+</ng-template>
+
+<app-eco-shell area="consumer">
+  @if (error) {
+    <div class="eco-container">
+      <app-estado-error [mensaje]="error" (reintentar)="reintentar()" />
+    </div>
+  }
+
+  @if (comparador.seleccion().length && mode !== 'favorites') {
+    <aside class="compare-bar" aria-live="polite">
+      <span>{{ comparador.seleccion().length }} de 2 productos para comparar</span>
+      <a class="primary-button" routerLink="/comparar">{{ comparador.seleccion().length === 2 ? 'Comparar ahora' : 'Ver comparador' }}</a>
+      <button type="button" class="text-action" (click)="comparador.limpiar()">Vaciar</button>
+    </aside>
+  }
+
+  @if (mode === 'home') {
+    <section class="hero">
+      <div class="eco-container hero-grid">
+        <div>
+          <small class="eyebrow">TU DÍA A DÍA, MÁS SALUDABLE</small>
+          <h1>Comer bien empieza cerca de ti.</h1>
+          <p class="lead">Descubre productos y lugares que encajan con tu forma de cuidarte.</p>
+          <form class="search-box" role="search" (ngSubmit)="buscar()">
+            <button type="button" class="place-button" [disabled]="ubicando" (click)="usarUbicacion()" [attr.aria-label]="'Ubicación: ' + textoUbicacion + '. Usar mi ubicación'">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+              {{ textoUbicacion }}
+            </button>
+            <span class="search-field">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input name="query" [(ngModel)]="query" placeholder="Productos, tiendas o restaurantes" aria-label="Buscar productos, tiendas o restaurantes">
+            </span>
+            <button class="primary-button" type="submit">Buscar</button>
+          </form>
+          <nav class="chip-row" aria-label="Explorar por preferencia">
+            <a class="selected" routerLink="/app" aria-current="page">Para ti</a>
+            @for (etiqueta of etiquetasRapidas; track etiqueta) {
+              <a routerLink="/productos" [queryParams]="{ etiqueta: etiqueta }">{{ etiqueta }}</a>
+            }
+            <a routerLink="/buscar">Más filtros</a>
+          </nav>
+        </div>
+        <img class="hero-image" src="/assets/84c7d.png" alt="Bowl saludable con quinoa y vegetales">
+      </div>
+    </section>
+
+    <section class="eco-container section">
+      <header class="section-heading">
+        <div>
+          <h2>Recomendados para ti</h2>
+          <p>Opciones saludables para descubrir hoy.</p>
+        </div>
+        <a routerLink="/productos">Ver todo →</a>
+      </header>
+      @if (!tieneRestricciones) {
+        <p class="allergy-banner">
+          <span><b>¿Tienes alguna alergia o intolerancia?</b> Regístrala y marcaremos en rojo los platos que no te convienen.</span>
+          <a routerLink="/mi-cuenta">Configurar alertas →</a>
+        </p>
+      }
+      @if (loadingPublications) {
+        <app-estado-carga [cantidad]="4" texto="Cargando publicaciones…" />
+      } @else {
+        <div class="grid-4">
+          @for (publicacion of publicacionesFiltradas.slice(0, 4); track publicacion.id) {
+            <ng-container *ngTemplateOutlet="tarjetaPublicacion; context: { $implicit: publicacion }" />
+          } @empty {
+            <p class="empty-state">No hay publicaciones disponibles para mostrar.</p>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="eco-container section">
+      <header class="section-heading">
+        <div>
+          <h2>Descubre tu comunidad</h2>
+          <p>Tiendas y restaurantes con opciones saludables cerca de ti.</p>
+        </div>
+        <a routerLink="/mapa">Explorar el mapa →</a>
+      </header>
+      @if (loadingEstablishments) {
+        <app-estado-carga [cantidad]="3" texto="Cargando establecimientos…" />
+      } @else {
+        <div class="grid-3">
+          @for (establecimiento of establecimientosFiltrados.slice(0, 3); track establecimiento.id) {
+            <article class="place-card">
+              <a [routerLink]="rutaEstablecimiento(establecimiento)" tabindex="-1" aria-hidden="true">
+                <img [src]="imagenEstablecimiento(establecimiento)" alt="" loading="lazy">
+              </a>
+              <div>
+                <small class="card-type">{{ establecimiento.tipo === 'restaurante' ? 'RESTAURANTE' : 'TIENDA' }}@if (distancia(establecimiento); as km) { · {{ km.toUpperCase() }} }</small>
+                <h3><a [routerLink]="rutaEstablecimiento(establecimiento)">{{ establecimiento.nombre }}</a></h3>
+                <p>{{ establecimiento.descripcion || establecimiento.categoria }}</p>
+                <p class="state" [class.closed]="establecimiento.abiertoAhora === false">{{ horarioCorto(establecimiento) }}</p>
+                <a class="text-action" [routerLink]="rutaEstablecimiento(establecimiento)">Ver {{ establecimiento.tipo === 'restaurante' ? 'restaurante' : 'tienda' }} →</a>
+              </div>
+            </article>
+          } @empty {
+            <p class="empty-state">No hay establecimientos activos para mostrar.</p>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="eco-container preference-banner">
+      <div>
+        <h2>Un inicio más a tu medida</h2>
+        <p>Ajusta tus preferencias y descubre opciones que encajan contigo, o pide a la IA tu plan de la semana.</p>
+        @if (misPreferencias.length) {
+          <div class="chips soft">
+            @for (preferencia of misPreferencias; track preferencia.id) { <span>{{ preferencia.nombre }}</span> }
+          </div>
+        }
+      </div>
+      <div class="banner-actions">
+        <a class="primary-button" routerLink="/mi-cuenta">Editar preferencias</a>
+        <a class="outline-button" routerLink="/plan-semanal">Crear mi plan semanal</a>
+        <small>Puedes cambiarlas cuando quieras.</small>
+      </div>
+    </section>
+  } @else if (mode === 'search') {
+    <section class="hero search-hero">
+      <div class="eco-container">
+        <small class="eyebrow">EXPLORA A TU MANERA</small>
+        <h1>Encuentra tu próxima opción saludable</h1>
+        <p class="lead">Productos, comercios y restaurantes que encajan contigo.</p>
+        <div class="search-row">
+          <form class="search-box" role="search" (ngSubmit)="buscar()">
+            <span class="search-field">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input name="query" [(ngModel)]="query" placeholder="Nombre, categoría o distrito" aria-label="Buscar opciones">
+            </span>
+            <button type="button" class="place-button divided" [disabled]="ubicando" (click)="usarUbicacion()" [attr.aria-label]="'Ubicación: ' + textoUbicacion + '. Usar mi ubicación'">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+              {{ ubicando ? 'Ubicando…' : textoUbicacion }}
+            </button>
+            <button class="primary-button" type="submit">Buscar</button>
+          </form>
+          <a class="outline-button" routerLink="/mapa">Ver en el mapa →</a>
+        </div>
+      </div>
+    </section>
+    <div class="eco-container search-layout">
+      <aside class="filter-panel" aria-labelledby="titulo-filtros">
+        <header>
+          <h2 id="titulo-filtros">Filtros @if (filtrosActivos) { <span class="filter-count">{{ filtrosActivos }}</span> }</h2>
+          <button type="button" class="text-action" (click)="limpiarFiltros()">Limpiar</button>
+        </header>
+        <fieldset>
+          <legend>Preferencias alimentarias</legend>
+          @for (etiqueta of etiquetas; track etiqueta.id) {
+            <label class="check"><input type="checkbox" [checked]="etiquetasElegidas.has(etiqueta.nombre)" (change)="alternar(etiquetasElegidas, etiqueta.nombre)"> {{ etiqueta.nombre }}</label>
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Sin alérgenos</legend>
+          @for (alergeno of alergenos; track alergeno.id) {
+            <label class="check"><input type="checkbox" [checked]="alergenosExcluidos.has(alergeno.id)" (change)="alternar(alergenosExcluidos, alergeno.id)"> Sin {{ alergeno.nombre.toLocaleLowerCase() }}</label>
+          }
+        </fieldset>
+        <fieldset>
+          <legend><label for="distanciaMax">Distancia máxima</label></legend>
+          <select id="distanciaMax" name="distanciaMax" class="pill-select" [(ngModel)]="distanciaMax">
+            <option [ngValue]="null">Cualquier distancia</option>
+            @for (km of distancias; track km) { <option [ngValue]="km">Hasta {{ km }} km</option> }
+          </select>
+        </fieldset>
+        <fieldset>
+          <legend>Precio</legend>
+          <div class="price-chips">
+            @for (nivel of nivelesPrecio; track nivel) {
+              <button type="button" [class.selected]="precios.has(nivel)" [attr.aria-pressed]="precios.has(nivel)"
+                [attr.aria-label]="nivel === 1 ? 'Económico, menos de S/ 15' : nivel === 2 ? 'Medio, de S/ 15 a S/ 40' : 'Alto, más de S/ 40'"
+                (click)="alternar(precios, nivel)">{{ simbolos(nivel) }}</button>
+            }
+          </div>
+        </fieldset>
+        <fieldset>
+          <label class="check"><input type="checkbox" name="soloAbiertos" [(ngModel)]="soloAbiertos"> Abierto ahora</label>
+          <label class="check"><input type="checkbox" name="availableOnly" [(ngModel)]="availableOnly"> Solo disponibles</label>
+        </fieldset>
+        <p class="filter-note">Ajusta los filtros para descubrir opciones a tu medida.</p>
+      </aside>
+
+      <section class="results-panel" aria-labelledby="titulo-resultados">
+        <header class="results-heading">
+          <div>
+            <h2 id="titulo-resultados" aria-live="polite">{{ totalResultados }} resultados@if (query.trim()) { para “{{ query.trim() }}” }</h2>
+            <p>{{ subtituloResultados }}</p>
+          </div>
+          <label class="sort-pill">
+            <span>Ordenar:</span>
+            <select name="orden" [ngModel]="orden" (ngModelChange)="cambiarOrden($event)" aria-label="Ordenar resultados">
+              <option value="nombre">Nombre</option>
+              <option value="distancia">Cercanía</option>
+              <option value="calificacion">Mejor calificados</option>
+              <option value="precio_asc">Precio: menor a mayor</option>
+              <option value="precio_desc">Precio: mayor a menor</option>
+            </select>
+          </label>
+        </header>
+        <div class="chip-row tabs" role="group" aria-label="Tipo de resultado">
+          <button type="button" [class.selected]="resultType === 'all'" [attr.aria-pressed]="resultType === 'all'" (click)="resultType = 'all'">Todos · {{ conteos.all }}</button>
+          <button type="button" [class.selected]="resultType === 'product'" [attr.aria-pressed]="resultType === 'product'" (click)="resultType = 'product'">Productos · {{ conteos.product }}</button>
+          <button type="button" [class.selected]="resultType === 'restaurant'" [attr.aria-pressed]="resultType === 'restaurant'" (click)="resultType = 'restaurant'">Restaurantes · {{ conteos.restaurant }}</button>
+          <button type="button" [class.selected]="resultType === 'shop'" [attr.aria-pressed]="resultType === 'shop'" (click)="resultType = 'shop'">Comercios · {{ conteos.shop }}</button>
+        </div>
+        @if (cargandoCatalogo) {
+          <app-estado-carga [cantidad]="6" texto="Cargando resultados…" />
+        } @else {
+          <div class="grid-3">
+            @for (publicacion of publicacionesFiltradas; track publicacion.id) {
+              <ng-container *ngTemplateOutlet="tarjetaPublicacion; context: { $implicit: publicacion }" />
+            }
+            @for (establecimiento of establecimientosFiltrados; track establecimiento.id) {
+              <ng-container *ngTemplateOutlet="tarjetaLugar; context: { $implicit: establecimiento }" />
+            }
+          </div>
+          @if (!error && totalResultados === 0) {
+            <div class="empty-state">
+              <p>No encontramos opciones con esos filtros.</p>
+              <button type="button" class="outline-button" (click)="limpiarFiltros()">Quitar filtros</button>
+            </div>
+          } @else if (!error) {
+            <p class="end-note">Has visto todos los resultados de esta búsqueda.</p>
+          }
+        }
+      </section>
+    </div>
+  } @else if (mode === 'detail') {
+    <div class="eco-container detail-page">
+      <header class="detail-breadcrumb">
+        <a [routerLink]="establecimientoActual?.tipo === 'restaurante' ? '/restaurantes' : '/establecimientos'">← Volver a resultados</a>
+        <nav aria-label="Ruta de navegación">Inicio / {{ establecimientoActual?.tipo === 'restaurante' ? 'Restaurantes' : 'Tiendas' }} / {{ establecimientoActual?.nombre }}</nav>
+      </header>
+      @if (loadingEstablishments) {
+        <app-estado-carga [cantidad]="3" texto="Cargando establecimiento…" />
+      } @else if (establecimientoActual; as establecimiento) {
+        <section class="detail-gallery">
+          @for (imagen of galeria(establecimiento); track imagen; let primera = $first) {
+            <img [class.gallery-main]="primera" [src]="imagen" [alt]="primera ? 'Imagen de ' + establecimiento.nombre : ''" [attr.loading]="primera ? null : 'lazy'">
+          }
+        </section>
+        <section class="detail-grid">
+          <div class="detail-main">
+            <small class="eyebrow">{{ establecimiento.categoria }} · {{ establecimiento.distrito || 'Ubicación no informada' }}</small>
+            <h1>{{ establecimiento.nombre }}</h1>
+            <app-estrellas class="detail-stars" [valor]="establecimiento.calificacionPromedio" [total]="establecimiento.totalResenas ?? 0" />
+            <p class="detail-description">{{ establecimiento.descripcion || 'Este establecimiento aún no ha agregado una descripción.' }}</p>
+            @if (etiquetasDe(establecimiento).length) {
+              <div class="chips big">
+                @for (etiqueta of etiquetasDe(establecimiento); track etiqueta) { <span>{{ etiqueta }}</span> }
+              </div>
+            }
+            <p class="detail-facts">
+              <b [class.closed]="establecimiento.abiertoAhora === false">{{ horarioCorto(establecimiento) }}</b>
+              @if (distancia(establecimiento); as km) { <span>· {{ km }} de {{ ubicacionPropia ? 'ti' : 'Centro' }}</span> }
+              @if (desdePrecio(establecimiento); as desde) { <span>· {{ establecimiento.tipo === 'restaurante' ? 'Platos' : 'Productos' }} desde {{ precio(desde) }}</span> }
+            </p>
+          </div>
+          <aside class="visit-card">
+            <h2>¿Te apetece conocerlo?</h2>
+            <p>{{ establecimiento.direccion }}{{ establecimiento.distrito ? ' · ' + establecimiento.distrito : '' }}</p>
+            <button class="primary-button" type="button" (click)="irAlMapa(establecimiento, true)">Cómo llegar →</button>
+            <button class="outline-button" type="button" [disabled]="savedEstablishments.has(establecimiento.id)" (click)="guardarEstablecimiento(establecimiento)">
+              {{ savedEstablishments.has(establecimiento.id) ? '♥ Guardado' : '♡ Guardar ' + (establecimiento.tipo === 'restaurante' ? 'restaurante' : 'tienda') }}
+            </button>
+          </aside>
+        </section>
+
+        <section class="menu-section">
+          <header class="section-heading">
+            <div>
+              <h2>{{ establecimiento.tipo === 'restaurante' ? 'Explora el menú' : 'Explora sus productos' }}</h2>
+              <p>{{ establecimiento.tipo === 'restaurante' ? 'Preparado al momento, con ingredientes de temporada.' : 'Productos disponibles en este comercio.' }}</p>
+            </div>
+          </header>
+          @if (categoriasMenu.length > 1) {
+            <div class="chip-row tabs" role="group" aria-label="Categorías">
+              <button type="button" [class.selected]="categoriaMenu === 'todo'" [attr.aria-pressed]="categoriaMenu === 'todo'" (click)="categoriaMenu = 'todo'">{{ establecimiento.tipo === 'restaurante' ? 'Todo el menú' : 'Todo' }}</button>
+              @for (categoria of categoriasMenu; track categoria) {
+                <button type="button" [class.selected]="categoriaMenu === categoria" [attr.aria-pressed]="categoriaMenu === categoria" (click)="categoriaMenu = categoria">{{ categoria }}</button>
+              }
+            </div>
+          }
+          @if (loadingPublications) {
+            <app-estado-carga [cantidad]="3" texto="Cargando menú…" />
+          } @else {
+            <div class="grid-3">
+              @for (publicacion of menuVisible; track publicacion.id) {
+                <article class="menu-card" [class.con-alerta]="conflictos(publicacion).length">
+                  <a [routerLink]="rutaPublicacion(publicacion)" tabindex="-1" aria-hidden="true"><img [src]="imagenPublicacion(publicacion)" alt="" loading="lazy"></a>
+                  <div class="card-body">
+                    <h3><a [routerLink]="rutaPublicacion(publicacion)">{{ publicacion.nombre }}</a></h3>
+                    <p>{{ publicacion.descripcion || publicacion.ingredientes || 'Sin descripción disponible.' }}</p>
+                    <app-alerta-alergenos [conflictos]="conflictos(publicacion)" />
+                    <div class="card-footer">
+                      <span class="chips">@if (publicacion.etiquetas?.length) { <span>{{ publicacion.etiquetas![0] }}</span> }</span>
+                      <b class="menu-price">{{ precio(publicacion.precio) }}</b>
+                    </div>
+                    <div class="menu-actions">
+                      <app-estrellas [valor]="publicacion.calificacionPromedio" [total]="publicacion.totalResenas ?? 0" />
+                      <span class="card-actions">
+                        <button type="button" class="mini-action" [class.activo]="comparador.contiene(publicacion.id)" [attr.aria-pressed]="comparador.contiene(publicacion.id)" [attr.aria-label]="'Comparar ' + publicacion.nombre" (click)="alternarComparar(publicacion)">⇄</button>
+                        <button type="button" class="mini-action" [disabled]="savedPublications.has(publicacion.id)" [attr.aria-label]="savedPublications.has(publicacion.id) ? 'Guardado' : 'Guardar ' + publicacion.nombre" (click)="guardarPublicacion(publicacion)">{{ savedPublications.has(publicacion.id) ? '♥' : '♡' }}</button>
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              } @empty {
+                <p class="empty-state">Este establecimiento no tiene publicaciones disponibles.</p>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="visit-grid">
+          <div class="calm-note">
+            <h2>Come con tranquilidad</h2>
+            <p>Las etiquetas describen las opciones del menú. Si tienes alergias o intolerancias, confirma los ingredientes y la posible contaminación cruzada directamente con el {{ establecimiento.tipo === 'restaurante' ? 'restaurante' : 'comercio' }}.</p>
+            @if (!tieneRestricciones) { <a class="text-action" routerLink="/mi-cuenta">Activar alertas de alérgenos →</a> }
+          </div>
+          <div class="plan-visit">
+            <h2>Planifica tu visita</h2>
+            <p>{{ resumenSemana(establecimiento) }}</p>
+            <p>{{ establecimiento.direccion }}{{ establecimiento.distrito ? ' · ' + establecimiento.distrito : '' }}</p>
+            @if (establecimiento.telefono) { <p><a [href]="'tel:' + establecimiento.telefono">{{ establecimiento.telefono }}</a></p> }
+            <button type="button" class="text-action" (click)="irAlMapa(establecimiento)">Ver ubicación en el mapa →</button>
+          </div>
+        </section>
+        <app-horario-semana class="detail-schedule" [establecimiento]="establecimiento" />
+        <app-resenas
+          [establecimientoId]="establecimiento.id"
+          [titulo]="'Reseñas de ' + establecimiento.nombre"
+          (cambio)="actualizarResumen('establecimiento', establecimiento.id, $event)" />
+      } @else if (!error) {
+        <p class="empty-state">No se encontró este establecimiento.</p>
+      }
+    </div>
+  } @else if (mode === 'product') {
+    <div class="eco-container detail-page product-detail">
+      <header class="detail-breadcrumb">
+        <a routerLink="/productos">← Volver a productos</a>
+        @if (publicacionActual; as publicacion) { <nav aria-label="Ruta de navegación">Inicio / Productos / {{ publicacion.nombre }}</nav> }
+      </header>
+      @if (loadingPublications) {
+        <app-estado-carga [cantidad]="2" texto="Cargando publicación…" />
+      } @else if (publicacionActual; as publicacion) {
+        <section class="product-grid">
+          <img class="product-image" [src]="imagenPublicacion(publicacion)" [alt]="'Imagen de ' + publicacion.nombre">
+          <div class="detail-main">
+            <small class="eyebrow">{{ tipoPublicacion(publicacion) }} · {{ publicacion.categoria }}</small>
+            <h1>{{ publicacion.nombre }}</h1>
+            <p class="card-meta">{{ metaPublicacion(publicacion) }}</p>
+            <app-estrellas class="detail-stars" [valor]="publicacion.calificacionPromedio" [total]="publicacion.totalResenas ?? 0" />
+            <app-alerta-alergenos [conflictos]="conflictos(publicacion)" />
+            <p class="detail-description">{{ publicacion.descripcion || 'Sin descripción disponible.' }}</p>
+            @if (publicacion.etiquetas?.length) {
+              <div class="chips big">
+                @for (etiqueta of publicacion.etiquetas; track etiqueta) { <span>{{ etiqueta }}</span> }
+              </div>
+            }
+            <p class="product-price">{{ precio(publicacion.precio) }}@if (publicacion.presentacion) { <small> · {{ publicacion.presentacion }}</small> }</p>
+            <dl class="facts">
+              @if (publicacion.ingredientes) { <div><dt>Ingredientes</dt><dd>{{ publicacion.ingredientes }}</dd></div> }
+              <div><dt>Alérgenos declarados</dt><dd>
+                @for (alergeno of publicacion.alergenos ?? []; track alergeno.id; let ultimo = $last) {
+                  {{ alergeno.nombre }}{{ alergeno.relacion === 'puede_contener' ? ' (trazas)' : '' }}{{ ultimo ? '' : ', ' }}
+                } @empty { No declarados: confirma con el establecimiento. }
+              </dd></div>
+            </dl>
+            <div class="detail-actions">
+              <button type="button" class="primary-button" [disabled]="savedPublications.has(publicacion.id)" (click)="guardarPublicacion(publicacion)">
+                {{ savedPublications.has(publicacion.id) ? '♥ Guardado' : '♡ Guardar' }}
+              </button>
+              <button type="button" class="outline-button" [attr.aria-pressed]="comparador.contiene(publicacion.id)" (click)="alternarComparar(publicacion)">
+                {{ comparador.contiene(publicacion.id) ? 'Quitar del comparador' : '⇄ Comparar' }}
+              </button>
+              <button type="button" class="outline-button" (click)="comprobarCompatibilidad(publicacion)">Comprobar compatibilidad</button>
+            </div>
+            <a class="text-action" [routerLink]="['/establecimientos', publicacion.establecimientoId]">Ver {{ nombreEstablecimiento(publicacion.establecimientoId) }} →</a>
+          </div>
+        </section>
+        @if (tieneNutricion) {
+          <table class="nutrition-table">
+            <caption>Información nutricional {{ baseNutricional(publicacion.baseNutricional) }}</caption>
+            <tbody>
+              @for (fila of filasNutricion; track fila.clave) {
+                <tr><th scope="row">{{ fila.etiqueta }}</th><td>{{ valorNutricional(publicacion, fila.clave) }} {{ fila.unidad }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+        <app-resenas
+          [publicacionId]="publicacion.id"
+          [titulo]="'Reseñas de ' + publicacion.nombre"
+          (cambio)="actualizarResumen('publicacion', publicacion.id, $event)" />
+      } @else if (!error) {
+        <p class="empty-state">No se encontró esta publicación.</p>
+      }
+    </div>
+  } @else {
+    <section class="hero">
+      <div class="eco-container page-heading">
+        <small class="eyebrow">TUS OPCIONES FAVORITAS</small>
+        <h1>Mis guardados</h1>
+        <p class="lead">Productos y establecimientos que guardaste para volver a encontrarlos.</p>
+      </div>
+    </section>
+    <div class="eco-container section">
+      @if (loadingFavorites) {
+        <app-estado-carga [cantidad]="4" texto="Cargando tus guardados…" />
+      } @else {
+        <div class="grid-4">
+          @for (favorito of favorites; track favorito.id) {
+            <article class="card">
+              <div class="card-media">
+                <a [routerLink]="rutaFavorito(favorito)" tabindex="-1" aria-hidden="true"><img [src]="imagenFavorito(favorito)" alt="" loading="lazy"></a>
+              </div>
+              <div class="card-body">
+                <small class="card-type">{{ favorito.publicacionId !== null ? favorito.publicacionCategoria : favorito.establecimientoCategoria }}</small>
+                <h3><a [routerLink]="rutaFavorito(favorito)">{{ favorito.publicacionNombre || favorito.establecimientoNombre }}</a></h3>
+                <p class="card-meta">{{ favorito.establecimientoDireccion || 'Guardado en tu cuenta' }}</p>
+                <div class="card-footer">
+                  <b>{{ favorito.publicacionId === null ? 'Establecimiento' : precio(favorito.precio) }}</b>
+                  <button type="button" class="text-action" (click)="quitarFavorito(favorito)">Quitar</button>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            @if (!error) {
+              <div class="empty-state">
+                <p>Todavía no tienes elementos guardados. Toca ♡ en un producto o establecimiento para guardarlo aquí.</p>
+                <a class="primary-button" routerLink="/productos">Explorar productos</a>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</app-eco-shell>

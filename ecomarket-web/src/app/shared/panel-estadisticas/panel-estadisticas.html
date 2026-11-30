@@ -1,0 +1,93 @@
+<section class="panel-estadisticas" aria-label="Estadísticas de visitas">
+  <div class="controles">
+    <h2>Resumen de rendimiento</h2>
+    <div class="periodo" role="group" aria-label="Periodo">
+      @for (periodo of periodos; track periodo) {
+        <button type="button" [class.activo]="periodo === dias" [attr.aria-pressed]="periodo === dias" (click)="cambiarPeriodo(periodo)">
+          Últimos {{ periodo }} días
+        </button>
+      }
+    </div>
+    @if (cargando && datos) { <span class="actualizando" role="status">Actualizando…</span> }
+  </div>
+
+  @if (modo === 'negocio' && !establecimientoId) {
+    <p class="texto-tenue">Registra tu establecimiento para empezar a ver sus visitas.</p>
+  } @else if (cargando && !datos) {
+    <app-estado-carga forma="lista" [cantidad]="3" texto="Cargando estadísticas…" />
+  } @else if (error) {
+    <app-estado-error titulo="No pudimos cargar las estadísticas" [mensaje]="error" (reintentar)="cargar()" />
+  } @else if (datos) {
+    <div class="cifras">
+      @if (modo === 'negocio' && publicados !== null) {
+        <article><span>{{ item.charAt(0).toUpperCase() + item.slice(1) }} publicados</span><b>{{ publicados }}</b><small>Visibles en tu catálogo</small></article>
+      }
+      <article><span>Visitas en el periodo</span><b>{{ datos.totalVisitas }}</b><small>Últimos {{ dias }} días</small></article>
+      <article><span>Promedio por día</span><b>{{ promedioDiario }}</b><small>Visitas diarias</small></article>
+      <article><span>Día con más visitas</span><b>{{ diaPico }}</b><small>Mayor actividad</small></article>
+      @if (modo === 'plataforma') {
+        <article><span>Usuarios registrados</span><b>{{ totalUsuarios }}</b><small>Todas las cuentas</small></article>
+      }
+    </div>
+
+    <div class="fila-principal">
+      <app-grafico-linea [serie]="datos.visitasPorDia" [tipo]="dias <= 30 ? 'barras' : 'linea'" [titulo]="titulo" [subtitulo]="resumenPeriodo" />
+      <section class="tarjeta canales" aria-labelledby="titulo-canales">
+        <h3 id="titulo-canales">¿Cómo te encuentran?</h3>
+        <p>{{ modo === 'negocio' ? 'Visitas al perfil de ' + nombreLugar + '.' : 'De dónde llegan las visitas.' }}</p>
+        @for (canal of canales; track canal.nombre) {
+          <div class="canal">
+            <div><span>{{ canal.nombre }}</span><b>{{ canal.porcentaje }} %</b></div>
+            <span class="pista" role="presentation"><span [style.width.%]="canal.porcentaje"></span></span>
+          </div>
+        } @empty {
+          <p class="texto-tenue">Aún no hay visitas en este periodo.</p>
+        }
+        @if (canales.length) { <p class="nota">{{ canales[0].nombre }} es tu principal canal de descubrimiento.</p> }
+      </section>
+    </div>
+
+    <div class="fila-principal">
+      <section class="tarjeta ranking" aria-labelledby="titulo-ranking">
+        <h3 id="titulo-ranking">{{ modo === 'negocio' ? item.charAt(0).toUpperCase() + item.slice(1) + ' más vistos' : 'Publicaciones más vistas' }}</h3>
+        <p>Interés durante el período seleccionado.</p>
+        @if (ranking.length) {
+          <table>
+            <thead><tr><th scope="col">{{ modo === 'negocio' ? item.slice(0, -1).toUpperCase() : 'PUBLICACIÓN' }}</th><th scope="col">VISTAS</th><th scope="col">DEL TOTAL</th><th scope="col">ACCIÓN</th></tr></thead>
+            <tbody>
+              @for (fila of ranking; track fila.id) {
+                <tr>
+                  <td>{{ fila.nombre }}</td>
+                  <td><b>{{ fila.visitas }}</b></td>
+                  <td>{{ fila.porcentaje }} %</td>
+                  <td><a [routerLink]="['/productos', fila.id]">Ver</a></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="texto-tenue">Aún no hay visitas a publicaciones en este periodo.</p>
+        }
+      </section>
+      @if (modo === 'negocio') {
+        <aside class="tarjeta consejo">
+          <small>CONVIERTE INTERÉS EN VISITAS</small>
+          @if (favorito; as nombre) {
+            <h3>«{{ nombre }}» es el favorito.</h3>
+            <p>Concentra el {{ ranking[0].porcentaje }} % de las vistas de tus {{ item }}. Mantén su precio y disponibilidad al día.</p>
+          } @else {
+            <h3>Completa tu catálogo.</h3>
+            <p>Agrega fotos, ingredientes y etiquetas para que más personas encuentren tus {{ item }}.</p>
+          }
+          @if (rutaGestion) { <a class="boton-principal" [routerLink]="rutaGestion">Gestionar {{ item }} →</a> }
+        </aside>
+      } @else {
+        <div class="columna-extra">
+          <app-grafico-barras [barras]="establecimientos" titulo="Establecimientos más visitados" />
+          <app-grafico-barras [barras]="usuarios" titulo="Usuarios por tipo de cuenta" unidad="usuarios" vacio="No hay usuarios registrados." />
+        </div>
+      }
+    </div>
+    <p class="pie">Visitas = accesos al perfil del establecimiento. Vistas = consultas de sus publicaciones.</p>
+  }
+</section>

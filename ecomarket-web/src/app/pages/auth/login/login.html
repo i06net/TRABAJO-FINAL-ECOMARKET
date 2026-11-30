@@ -1,0 +1,197 @@
+<div class="login-page">
+  <header class="site-header">
+    <a class="brand" [routerLink]="brandRoute" aria-label="EcoMarket, ir al inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="img">
+          <path d="M19.5 4.5c-7.9.2-12.8 2.8-12.8 8.2a4.5 4.5 0 0 0 4.5 4.5c5.4 0 8-4.9 8.3-12.7Z" />
+          <path d="M4.5 20c2.2-4.6 5.3-7.7 10-10.2" />
+        </svg>
+      </span>
+      <span>EcoMarket</span>
+    </a>
+
+    <div class="header-actions">
+      <a class="button button-outline" routerLink="/login">Iniciar sesión</a>
+      <a class="button button-primary" routerLink="/registro">Registrarse</a>
+    </div>
+  </header>
+
+  <main class="login-main">
+    <aside class="intro-panel" id="como-funciona">
+      <div class="intro-content">
+        <span class="eyebrow">{{ tipoCuenta === 'consumidor' ? 'PARA CONSUMIDORES' : 'PARA NEGOCIOS' }}</span>
+        <h1 *ngIf="tipoCuenta === 'consumidor'">Comer mejor empieza<br />cerca de ti.</h1>
+        <h1 *ngIf="tipoCuenta === 'negocio'">Tu negocio local<br />llega más lejos.</h1>
+        <p class="intro-copy" *ngIf="tipoCuenta === 'consumidor'">
+          Descubre productos, tiendas y restaurantes que<br class="desktop-break" />
+          conectan con tu forma de alimentarte.
+        </p>
+        <p class="intro-copy" *ngIf="tipoCuenta === 'negocio'">
+          Conecta con nuevos clientes y muestra lo mejor<br class="desktop-break" />
+          de tu comercio o restaurante.
+        </p>
+
+        <img
+          class="food-image"
+          src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&q=85"
+          alt="Ensalada fresca con verduras y granos"
+        />
+
+        <ol class="benefits" *ngIf="tipoCuenta === 'consumidor'">
+          <li>
+            <span class="step-number">1</span>
+            <div>
+              <strong>Descubre a tu alrededor</strong>
+              <span>Opciones saludables en tu barrio.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div>
+              <strong>Encuentra lo que va contigo</strong>
+              <span>Filtra según tus preferencias alimentarias.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div>
+              <strong>Guarda tus favoritos</strong>
+              <span>Vuelve a los productos y lugares que te gustan.</span>
+            </div>
+          </li>
+        </ol>
+        <ol class="benefits" *ngIf="tipoCuenta === 'negocio'">
+          <li>
+            <span class="step-number">1</span>
+            <div>
+              <strong>Presenta tu establecimiento</strong>
+              <span>Comparte tu ubicación, horarios y categoría.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">2</span>
+            <div>
+              <strong>Publica productos y platos</strong>
+              <span>Mantén tu catálogo al día para tus clientes.</span>
+            </div>
+          </li>
+          <li>
+            <span class="step-number">3</span>
+            <div>
+              <strong>Conoce el interés de tu comunidad</strong>
+              <span>Consulta las visitas a tu establecimiento.</span>
+            </div>
+          </li>
+        </ol>
+        <p class="panel-tagline">Alimentación saludable, cerca de ti.</p>
+      </div>
+    </aside>
+
+    <section class="form-panel" aria-labelledby="login-title">
+      <div class="login-form-wrap">
+        <button class="back-link" type="button" (click)="volverInicio()">
+          <span aria-hidden="true">←</span> Volver al inicio
+        </button>
+
+        <div class="account-toggle" role="tablist" aria-label="Tipo de cuenta">
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="tipoCuenta === 'consumidor'"
+            [class.selected]="tipoCuenta === 'consumidor'"
+            (click)="seleccionarTipo('consumidor')"
+          >
+            Consumidor
+          </button>
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="tipoCuenta === 'negocio'"
+            [class.selected]="tipoCuenta === 'negocio'"
+            (click)="seleccionarTipo('negocio')"
+          >
+            Negocio
+          </button>
+        </div>
+
+        <h2 id="login-title">Qué bueno verte de nuevo</h2>
+        <p class="form-subtitle" *ngIf="tipoCuenta === 'consumidor'">
+          Inicia sesión para descubrir y guardar tus favoritos.
+        </p>
+        <p class="form-subtitle" *ngIf="tipoCuenta === 'negocio'">
+          Inicia sesión para gestionar tu establecimiento en EcoMarket.
+        </p>
+
+        <form [formGroup]="form" (ngSubmit)="iniciarSesion()" class="login-form">
+          <label for="correo">Correo electrónico</label>
+          <input
+            id="correo"
+            type="email"
+            formControlName="correo"
+            placeholder="nombre@correo.com"
+            autocomplete="email"
+            [attr.aria-invalid]="form.controls.correo.invalid && form.controls.correo.touched"
+          />
+          <span class="field-error" *ngIf="form.controls.correo.touched && form.controls.correo.invalid">
+            Ingresa un correo electrónico válido.
+          </span>
+
+          <label for="contrasena">Contraseña</label>
+          <div class="password-field">
+            <input
+              id="contrasena"
+              [type]="mostrarContrasena ? 'text' : 'password'"
+              formControlName="contrasena"
+              placeholder="Introduce tu contraseña"
+              autocomplete="current-password"
+              [attr.aria-invalid]="form.controls.contrasena.invalid && form.controls.contrasena.touched"
+            />
+            <button type="button" (click)="cambiarVisibilidadContrasena()">
+              {{ mostrarContrasena ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+          <span class="field-error" *ngIf="form.controls.contrasena.touched && form.controls.contrasena.invalid">
+            La contraseña es obligatoria.
+          </span>
+
+          <label class="remember-row">
+            <span>
+              <input type="checkbox" [checked]="recordarSesion" (change)="cambiarRecordar($event)" />
+              Recordarme
+            </span>
+            <button class="text-link" type="button" [disabled]="recuperando" (click)="recuperarContrasena()">
+              ¿Olvidaste tu contraseña?
+            </button>
+          </label>
+
+          <p class="feedback error" *ngIf="error" role="alert">{{ error }}</p>
+          <p class="feedback success" *ngIf="mensaje" role="status">{{ mensaje }}</p>
+
+          <button class="submit-button" type="submit" [disabled]="cargando">
+            <span *ngIf="!cargando">Iniciar sesión</span>
+            <span *ngIf="cargando">Iniciando sesión...</span>
+          </button>
+        </form>
+
+        <p class="signup-prompt">
+          ¿Aún no tienes cuenta?
+          <a routerLink="/registro">Regístrate gratis</a>
+        </p>
+
+        <div class="support-note">
+          <p>Tu próxima opción saludable te está esperando.</p>
+          <a href="mailto:soporte@ecomarket.pe">¿Necesitas ayuda? Contáctanos</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>© 2026 EcoMarket. Todos los derechos reservados.</span>
+    <nav aria-label="Enlaces legales">
+      <a href="#privacidad">Privacidad</a>
+      <a href="#terminos">Términos</a>
+      <a href="mailto:soporte@ecomarket.pe">Ayuda</a>
+    </nav>
+  </footer>
+</div>

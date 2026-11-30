@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>EcoMarket</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Aplica el tema guardado antes de pintar, para evitar un destello del tema equivocado.
+    try {
+      var tema = localStorage.getItem('ecomarket_tema');
+      if (tema !== 'light' && tema !== 'dark') {
+        tema = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = tema;
+      document.querySelector('meta[name="color-scheme"]').content = tema;
+    } catch (e) { /* sin almacenamiento: TemaService aplica el tema al iniciar */ }
+  </script>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

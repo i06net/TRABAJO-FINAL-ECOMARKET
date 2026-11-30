@@ -1,0 +1,97 @@
+<app-eco-shell area="consumer">
+  <div class="eco-container comparar">
+    <header class="cabecera">
+      <h1>Comparar productos</h1>
+      <p>Pon dos opciones lado a lado: precio, nutrición, etiquetas y alérgenos.</p>
+    </header>
+
+    @if (cargando) {
+      <app-estado-carga [cantidad]="2" texto="Cargando productos…" />
+    } @else if (error) {
+      <app-estado-error titulo="No pudimos cargar los productos" [mensaje]="error" (reintentar)="cargar()" />
+    } @else {
+      @if (elegidas().length < 2) {
+        <section class="vacio">
+          <h2>{{ elegidas().length ? 'Elige un producto más' : 'Elige dos productos' }}</h2>
+          <p>Usa el botón “Comparar” en las tarjetas de productos, o agrega uno de estos:</p>
+          <div class="sugeridas">
+            @for (publicacion of candidatas(); track publicacion.id) {
+              <button type="button" class="boton" (click)="comparador.alternar(publicacion.id)">+ {{ publicacion.nombre }}</button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (elegidas().length) {
+        <div class="tabla-desplazable">
+          <table class="tabla-comparar">
+            <caption class="visualmente-oculto">Comparación de productos</caption>
+            <thead>
+              <tr>
+                <th scope="col"><span class="visualmente-oculto">Dato</span></th>
+                @for (publicacion of elegidas(); track publicacion.id) {
+                  <th scope="col" class="producto">
+                    <img [src]="imagen(publicacion)" alt="">
+                    <a [routerLink]="['/productos', publicacion.id]">{{ publicacion.nombre }}</a>
+                    <small>{{ nombreEstablecimiento(publicacion.establecimientoId) }}</small>
+                    <app-alerta-alergenos [conflictos]="conflictos(publicacion)" />
+                    <button type="button" class="quitar" (click)="comparador.alternar(publicacion.id)">Quitar</button>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Precio</th>
+                @for (publicacion of elegidas(); track publicacion.id; let i = $index) {
+                  <td [class.mejor]="precioGanador === i">{{ publicacion.precio === null ? 'Consultar' : 'S/ ' + publicacion.precio.toFixed(2) }}@if (precioGanador === i) { <span class="insignia">Más barato</span> }</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Calificación</th>
+                @for (publicacion of elegidas(); track publicacion.id) {
+                  <td><app-estrellas [valor]="publicacion.calificacionPromedio" [total]="publicacion.totalResenas ?? 0" /></td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Base nutricional</th>
+                @for (publicacion of elegidas(); track publicacion.id) { <td>{{ base(publicacion) }}</td> }
+              </tr>
+              @for (fila of filas; track fila.clave) {
+                <tr>
+                  <th scope="row">{{ fila.etiqueta }}</th>
+                  @for (publicacion of elegidas(); track publicacion.id; let i = $index) {
+                    <td [class.mejor]="esGanador(i, fila.clave, fila.mejor)">
+                      {{ valor(publicacion, fila.clave) === null ? '—' : valor(publicacion, fila.clave) + ' ' + fila.unidad }}
+                      @if (esGanador(i, fila.clave, fila.mejor)) { <span class="insignia">{{ fila.mejor === 'menor' ? 'Menos' : 'Más' }}</span> }
+                    </td>
+                  }
+                </tr>
+              }
+              <tr>
+                <th scope="row">Etiquetas</th>
+                @for (publicacion of elegidas(); track publicacion.id) {
+                  <td><span class="etiquetas">@for (etiqueta of publicacion.etiquetas ?? []; track etiqueta) { <span>{{ etiqueta }}</span> } @empty { — }</span></td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Alérgenos declarados</th>
+                @for (publicacion of elegidas(); track publicacion.id) {
+                  <td>@for (alergeno of publicacion.alergenos ?? []; track alergeno.id; let ultimo = $last) { <span>{{ alergeno.nombre }}{{ alergeno.relacion === 'puede_contener' ? ' (trazas)' : '' }}{{ ultimo ? '' : ', ' }}</span> } @empty { No declara }</td>
+                }
+              </tr>
+              <tr>
+                <th scope="row">Ingredientes</th>
+                @for (publicacion of elegidas(); track publicacion.id) { <td class="ingredientes">{{ publicacion.ingredientes || 'No informados' }}</td> }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        @if (elegidas().length === 2 && !comparables) {
+          <p class="nota">Los valores nutricionales usan bases distintas (o no están declarados), así que no marcamos cuál es mejor.</p>
+        }
+        <p class="nota">“Más” o “Menos” resalta proteínas y fibra más altas, y azúcares, grasas y sodio más bajos.</p>
+      }
+    }
+  </div>
+</app-eco-shell>

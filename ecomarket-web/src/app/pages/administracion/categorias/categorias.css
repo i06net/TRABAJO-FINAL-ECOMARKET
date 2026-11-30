@@ -1,0 +1,21 @@
+.formulario {
+  display:grid;
+  grid-template-columns:minmax(180px, 1fr) minmax(180px, 240px) auto;
+  align-items:center;
+  gap:12px;
+  margin:20px 0;
+}
+
+.error {
+  color:var(--danger);
+}
+
+table {
+  width:100%;
+}
+
+@media (max-width:700px) {
+  .formulario {
+    grid-template-columns:1fr;
+  }
+}

@@ -1,0 +1,20 @@
+<mat-toolbar *ngIf="!isStandalonePage()" color="primary">
+  <a mat-button routerLink="/">{{ title() }}</a>
+  <span class="espacio"></span>
+  <ng-container *ngIf="usuario(); else publicActions">
+    <button *ngFor="let shortcut of shortcuts" mat-button [routerLink]="shortcut.path">
+      {{ shortcut.label }}
+    </button>
+    <button mat-button (click)="cerrarSesion()">Cerrar sesiÃ³n</button>
+  </ng-container>
+  <ng-template #publicActions>
+    <button mat-button routerLink="/login">Iniciar sesiÃ³n</button>
+    <button mat-button routerLink="/registro">Registrarse</button>
+  </ng-template>
+</mat-toolbar>
+
+<main class="app-container" [class.standalone-content]="isStandalonePage()">
+  <router-outlet />
+</main>
+
+<app-avisos />

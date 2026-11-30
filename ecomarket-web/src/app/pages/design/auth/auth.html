@@ -1,0 +1,113 @@
+<div class="auth-page">
+  <header>
+    <a class="auth-brand" [routerLink]="brandRoute"><b>♧</b> EcoMarket</a>
+    <div class="auth-header-actions">
+      <a class="outline" routerLink="/login">Iniciar sesión</a>
+      <a class="primary" routerLink="/registro">Registrarse</a>
+    </div>
+  </header>
+  <div class="auth-body">
+    <aside>
+      <span class="eyebrow">{{ business ? 'PARA NEGOCIOS' : 'PARA CONSUMIDORES' }}</span>
+      <h1>{{ business ? 'Tu negocio, más cerca de tu comunidad.' : 'Comer mejor empieza cerca de ti.' }}</h1>
+      <p>{{ business ? 'Dale visibilidad a tu negocio y conecta con personas que buscan opciones saludables.' : 'Descubre productos, tiendas y restaurantes que conectan con tu forma de alimentarte.' }}</p>
+      <img [src]="business ? '/assets/1b4c4.png' : '/assets/84c7d.png'" alt="">
+      <ol>
+        <li>
+          <b>1</b>
+          <span>
+            <strong>{{ business ? 'Haz visible tu negocio' : 'Descubre a tu alrededor' }}</strong>
+            <small>Opciones saludables en tu comunidad.</small>
+          </span>
+        </li>
+        <li>
+          <b>2</b>
+          <span>
+            <strong>{{ business ? 'Muestra lo que ofreces' : 'Encuentra lo que va contigo' }}</strong>
+            <small>Comparte y filtra según tus preferencias.</small>
+          </span>
+        </li>
+        <li>
+          <b>3</b>
+          <span>
+            <strong>{{ business ? 'Conecta con tu comunidad' : 'Guarda tus favoritos' }}</strong>
+            <small>Vuelve a lo que más te gusta.</small>
+          </span>
+        </li>
+      </ol>
+      <em>Alimentación saludable, cerca de ti.</em>
+    </aside>
+
+    <section class="auth-form">
+      <div class="form-wrap">
+        <a class="back" routerLink="/">← Volver al inicio</a>
+        <div class="switch">
+          <a [class.active]="!business" [routerLink]="rutaAutenticacion(false, register)">Consumidor</a>
+          <a [class.active]="business" [routerLink]="rutaAutenticacion(true, register)">Negocio</a>
+        </div>
+        <h2>{{ register ? (business ? 'Registra tu negocio' : 'Crea tu cuenta') : 'Qué bueno verte de nuevo' }}</h2>
+        <p>{{ register ? (business ? 'Crea tu acceso y empieza a dar visibilidad a tu negocio.' : 'Encuentra opciones saludables hechas para ti.') : (business ? 'Accede a tu cuenta y gestiona tu negocio.' : 'Inicia sesión para descubrir y guardar tus favoritos.') }}</p>
+        <form (ngSubmit)="submit()">
+          @if (register && business) {
+            <label>¿Qué tipo de negocio tienes? *</label>
+            <div class="two">
+              <button type="button" [class.selected]="tipoNegocio === 'restaurante'" [attr.aria-pressed]="tipoNegocio === 'restaurante'" (click)="tipoNegocio = 'restaurante'">Restaurante</button>
+              <button type="button" [class.selected]="tipoNegocio === 'comerciante'" [attr.aria-pressed]="tipoNegocio === 'comerciante'" (click)="tipoNegocio = 'comerciante'">Comerciante</button>
+            </div>
+            <label>Nombre del negocio</label>
+            <input name="nombreNegocio" [(ngModel)]="nombreNegocio" placeholder="¿Cómo se llama tu negocio?" required>
+          }
+          @if (register && !business) {
+            <div class="two">
+              <label>Nombre<input name="nombre" [(ngModel)]="nombre" placeholder="Tu nombre" required></label>
+              <label>Apellidos<input name="apellidos" [(ngModel)]="apellidos" placeholder="Tus apellidos" required></label>
+            </div>
+          }
+          @if (register && business) {
+            <div class="two">
+              <label>Nombre del responsable<input name="nombreResponsable" [(ngModel)]="nombreResponsable" placeholder="Nombre y apellidos" required></label>
+              <label>Teléfono de contacto<input name="telefono" [(ngModel)]="telefono" placeholder="Tu número de teléfono" required></label>
+            </div>
+          }
+          <label>Correo electrónico{{ business ? ' de acceso' : '' }}</label>
+          <input name="correo" [(ngModel)]="correo" type="email" autocomplete="email" placeholder="{{ business ? 'nombre@tunegocio.com' : 'nombre@correo.com' }}" required>
+          <label>Contraseña</label>
+          <div class="password">
+            <input name="contrasena" [(ngModel)]="contrasena" [type]="show ? 'text' : 'password'" autocomplete="{{ register ? 'new-password' : 'current-password' }}" placeholder="{{ register ? 'Crea una contraseña' : 'Introduce tu contraseña' }}" required>
+            <button type="button" (click)="show = !show">{{ show ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+          @if (register) {
+            <label>Confirmar contraseña</label>
+            <div class="password">
+              <input name="confirmarContrasena" [(ngModel)]="confirmarContrasena" [type]="showConfirmation ? 'text' : 'password'" autocomplete="new-password" placeholder="Repite tu contraseña" required>
+              <button type="button" (click)="showConfirmation = !showConfirmation">{{ showConfirmation ? 'Ocultar' : 'Mostrar' }}</button>
+            </div>
+            <small>Usa al menos 8 caracteres, una mayúscula y un número.</small>
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="accepted" name="accepted">
+              Acepto los Términos y condiciones y la Política de privacidad.
+            </label>
+          } @else {
+            <div class="remember">
+              <label><input type="checkbox" name="remember" [(ngModel)]="remember"> Recordarme</label>
+              <button class="recovery-link" type="button" [disabled]="loading" (click)="recuperar()">¿Olvidaste tu contraseña?</button>
+            </div>
+          }
+          @if (error) { <p class="form-feedback error" role="alert">{{ error }}</p> }
+          @if (message) { <p class="form-feedback success" role="status">{{ message }}</p> }
+          <button class="submit" type="submit" [disabled]="loading">{{ loading ? 'Procesando…' : register ? (business ? 'Crear cuenta de negocio' : 'Crear mi cuenta') : 'Iniciar sesión' }}</button>
+        </form>
+        <p class="prompt">
+          {{ register ? '¿Ya tienes una cuenta?' : '¿Aún no tienes cuenta?' }}
+          <a [routerLink]="rutaAutenticacion(business, !register)">
+            {{ register ? 'Inicia sesión' : business ? 'Registra tu negocio' : 'Regístrate gratis' }}
+          </a>
+        </p>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span>© 2026 EcoMarket. Todos los derechos reservados.</span>
+    <nav>Privacidad　 Términos　 Ayuda</nav>
+  </footer>
+</div>

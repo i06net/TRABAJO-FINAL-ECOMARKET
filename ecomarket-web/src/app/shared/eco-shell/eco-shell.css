@@ -1,0 +1,16 @@
+:host{display:block}.eco-header{height:86px;border-bottom:1px solid var(--line);background:var(--surface)}.header-row,.nav-row{height:100%;display:flex;align-items:center;gap:18px}.brand{display:flex;align-items:center;gap:9px;color:var(--ink);font:700 20px var(--font-bold);text-decoration:none}.brand-mark{position:relative;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;background:var(--green-fill)}.brand-mark img:first-child{width:14px}.brand-mark img:last-child{position:absolute;width:8px;right:3px;bottom:3px}.area-badge{margin-left:18px;color:var(--green);font:600 10px var(--font-semibold)}.header-spacer,.nav-row span{flex:1}.pill{padding:13px 24px;border:1px solid var(--line);border-radius:30px;color:var(--ink);font:600 13px var(--font-semibold);text-decoration:none}.text-action{padding:12px;color:var(--ink);font:600 13px var(--font-semibold);text-decoration:none}.eco-nav{height:64px;border-bottom:1px solid var(--line)}.nav-row{gap:54px}.nav-row a{height:64px;display:flex;align-items:center;border-bottom:2px solid transparent;color:var(--muted);font-size:14px;text-decoration:none}.nav-row a.active{border-color:var(--green);color:var(--green);font-family:var(--font-semibold)}.nav-row small{color:var(--muted)}.eco-footer{padding:32px 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px}.eco-footer>div{display:flex;justify-content:space-between}.eco-footer nav{display:flex;gap:48px}
+.text-action{border:0;background:transparent;cursor:pointer}
+.eco-header{height:auto;min-height:86px}
+.header-row{flex-wrap:wrap;padding:12px 0}
+.eco-nav{height:auto}
+.nav-row{height:auto;min-height:64px;flex-wrap:wrap;gap:0 36px}
+.nav-row a{height:60px}
+.eco-footer>div{flex-wrap:wrap;gap:12px}
+.eco-footer nav{flex-wrap:wrap;gap:12px 32px}
+@media(max-width:700px){.area-badge{margin-left:0}.nav-row{gap:0 22px}.nav-row small{display:none}}
+.pill{display:inline-flex;align-items:center;gap:8px}
+.pill-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.primary-pill{border-color:var(--green);background:var(--green);color:#fff}
+.theme-toggle{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:18px;cursor:pointer}
+.theme-toggle:focus-visible,.pill:focus-visible,.text-action:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.nav-row a.place-link{height:auto;border:0;color:var(--green);font-size:12px}

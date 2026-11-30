@@ -1,0 +1,50 @@
+<app-eco-shell area="consumer">
+  <div class="eco-container plan">
+    <header class="cabecera">
+      <div>
+        <h1>Mi plan semanal</h1>
+        <p>Desayuno, almuerzo y cena de lunes a domingo con opciones de EcoMarket que respetan tus alérgenos y priorizan tus preferencias.</p>
+      </div>
+      <button type="button" class="boton principal" [disabled]="generando || cargando" (click)="generar()">
+        {{ generando ? 'Armando tu plan…' : plan ? 'Generar otro plan' : 'Generar mi plan' }}
+      </button>
+    </header>
+    <p class="ajustes">¿Cambiaron tus alérgenos o gustos? Actualízalos en <a routerLink="/mi-cuenta">Mi cuenta</a> antes de generar.</p>
+    @if (errorGenerar) { <app-estado-error titulo="No pudimos generar el plan" [mensaje]="errorGenerar" [sugerencia]="''" (reintentar)="generar()" /> }
+
+    @if (cargando || (generando && !plan)) {
+      <app-estado-carga [cantidad]="7" forma="lista" [texto]="generando ? 'Armando tu plan…' : 'Cargando tu plan…'" />
+    } @else if (error) {
+      <app-estado-error titulo="No pudimos cargar tu plan" [mensaje]="error" (reintentar)="cargar()" />
+    } @else if (!plan) {
+      <section class="vacio">
+        <h2>Todavía no tienes un plan</h2>
+        <p>Genera uno: elegimos entre los productos y platos publicados, sin los alérgenos que marcaste en tu cuenta.</p>
+      </section>
+    } @else {
+      <p class="meta">
+        Semana del {{ plan.semanaInicio | date: 'd MMMM' }} · {{ plan.origen === 'ia' ? 'Armado con IA' : 'Armado con reglas locales' }} ·
+        generado {{ plan.fechaGeneracion | date: 'd MMM, HH:mm' }}
+      </p>
+      <ol class="semana" [class.actualizando]="generando">
+        @for (dia of plan.dias; track dia.dia; let i = $index) {
+          <li class="dia">
+            <h2>{{ dia.nombreDia }}</h2>
+            <ul>
+              @for (comida of dia.comidas; track comida.momento) {
+                <li>
+                  <span class="momento">{{ momentos[comida.momento] }}</span>
+                  <a [routerLink]="['/productos', comida.publicacionId]">{{ comida.nombre }}</a>
+                  <small>{{ comida.establecimiento }}@if (comida.calorias !== null) { · {{ comida.calorias }} kcal }</small>
+                </li>
+              }
+            </ul>
+            @if (caloriasDia(i) !== null) { <p class="total">≈ {{ caloriasDia(i) }} kcal en el día</p> }
+            @if (dia.nota) { <p class="nota-dia">{{ dia.nota }}</p> }
+          </li>
+        }
+      </ol>
+      <p class="aviso">{{ plan.aviso }}</p>
+    }
+  </div>
+</app-eco-shell>

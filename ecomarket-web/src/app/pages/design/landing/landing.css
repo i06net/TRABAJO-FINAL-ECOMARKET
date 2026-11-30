@@ -1,0 +1,26 @@
+:host{display:block;min-width:1200px}.landing-header{height:76px;border-bottom:1px solid var(--line)}.landing-header>div{height:100%;display:flex;align-items:center;justify-content:space-between}.brand{font:700 20px var(--font-bold);color:var(--ink);text-decoration:none}.brand b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--green-fill);color:#fff}.header-actions{display:flex;gap:12px}.outline,.primary,.cta a,.business a{padding:13px 22px;border:1px solid var(--line);border-radius:28px;color:var(--ink);text-decoration:none;font-family:var(--font-semibold)}.primary,.cta a,.business a{background:var(--green-fill);color:#fff}.hero{background:var(--soft)}.hero>div{display:grid;grid-template-columns:600px 1fr;gap:64px;align-items:center;padding:76px 0}.hero span{padding:8px 12px;border-radius:18px;background:var(--soft);color:var(--green);font-size:11px}.hero h1{font:700 52px/1.15 var(--font-bold);letter-spacing:-1.5px}.hero h1 em{color:var(--green);font-style:normal}.hero p{color:var(--muted);font-size:18px}.hero>div>img{width:536px;height:460px;border-radius:28px;object-fit:cover}.search{padding:9px 10px 9px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--muted)}.search button{float:right;margin-top:-4px;padding:11px 22px;border:0;border-radius:24px;background:var(--green-fill);color:#fff}.hero small{display:block;margin-top:18px;color:var(--green)}.section{padding:72px 0;text-align:center}.section h2,.business h2,.cta h2{font:700 32px var(--font-bold)}.section>div>p,.business p,.cta p{color:var(--muted);font-size:17px}.steps,.explore{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:36px;text-align:left}.steps article,.explore article{overflow:hidden;padding:22px;border:1px solid var(--line);border-radius:20px}.steps b{display:grid;width:40px;height:40px;place-items:center;border-radius:50%;background:var(--soft);color:var(--green)}.explore article{padding:0}.explore img{width:100%;height:190px;object-fit:cover}.explore div{padding:18px}.explore a{color:var(--green);font-family:var(--font-semibold)}.ai{padding:72px 0;background:var(--deep);color:#fff}.ai>div{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}.ai h2{font:700 40px var(--font-bold)}.ai p{color:#d0dfce;font-size:17px}.ai a{display:inline-block;padding:12px 20px;border:1px solid var(--muted);border-radius:24px;color:#fff;text-decoration:none}.ai article{overflow:hidden;border-radius:20px;background:var(--surface);color:var(--ink)}.ai article img{width:100%;height:210px;object-fit:cover}.ai article h3,.ai article p{padding:0 20px}.four{grid-template-columns:repeat(4,1fr)}.four img{height:140px}.sample-note{font-size:13px!important}.business{padding:70px 0;background:var(--soft);text-align:center}.business a,.cta a{display:inline-block;margin-top:20px}.cta{width:1100px;margin:70px auto;padding:48px;border-radius:28px;background:var(--soft-2);text-align:center}footer{padding:45px;background:var(--deep);color:var(--muted);text-align:center}
+.search{display:flex;align-items:center;gap:12px}.search a{flex:none;color:var(--muted);text-decoration:none}.search input{width:100%;min-width:0;border:0;outline:0;color:var(--ink);font:inherit}.search button{flex:none;float:none;margin:0}.ai-image{width:100%;height:280px;border-radius:20px;object-fit:cover}.api-error{padding:12px;border-radius:8px;background:var(--danger-soft);color:var(--danger)}.mockup-groups a{cursor:pointer}
+:host{min-width:0;overflow-x:hidden}
+.hero>div{grid-template-columns:minmax(0,1fr) minmax(0,536px);gap:48px}
+.hero>div>img{width:100%;height:auto;aspect-ratio:536/460}
+.hero span{display:inline-block}
+.search span{padding:0;border-radius:0;background:none;color:var(--muted)}
+.search{flex-wrap:nowrap}
+.cta{width:calc(100% - 48px);max-width:1100px}
+.ai>div>*{min-width:0}
+.hero small{line-height:1.8}
+@media(max-width:900px){
+.hero>div{grid-template-columns:minmax(0,1fr);padding:48px 0}
+.hero h1{font-size:38px}
+.steps,.explore,.four{grid-template-columns:minmax(0,1fr)}
+.ai>div{grid-template-columns:minmax(0,1fr);gap:32px}
+.ai h2{font-size:30px}
+.cta{padding:32px 20px}
+.landing-header>div{gap:12px}
+.header-actions{flex-wrap:wrap}
+}
+@media(max-width:560px){
+.search{flex-wrap:wrap}
+.search input{flex:1 1 100%}
+.hero h1{font-size:30px}
+}

@@ -1,0 +1,116 @@
+<header class="landing-header">
+  <div class="eco-container">
+    <a class="brand" [routerLink]="brandRoute"><b>♧</b> EcoMarket</a>
+    <div class="header-actions">
+      <a class="outline" routerLink="/login">Iniciar sesión</a>
+      <a class="primary" routerLink="/registro">Registrarse</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eco-container">
+      <div>
+        <span>Alimentación saludable, cerca de ti</span>
+        <h1>Descubre dónde comer y comprar <em>saludable</em>, cerca de ti</h1>
+        <p>Encuentra tiendas, productos y restaurantes con opciones de alimentación saludable, todo en un solo lugar.</p>
+        <form class="search" (ngSubmit)="buscar()">
+          <a routerLink="/mapa-interactivo" aria-label="Abrir mapa">⌖　Tu ubicación</a>
+          <span aria-hidden="true">│</span>
+          <input
+            type="search"
+            name="q"
+            [(ngModel)]="searchText"
+            placeholder="Productos, tiendas o restaurantes"
+            aria-label="Buscar productos, tiendas o restaurantes">
+          <button type="submit">Buscar</button>
+        </form>
+        <small>Productos　 Restaurantes　 Tiendas　 Cerca de mí</small>
+      </div>
+      <img src="/assets/84c7d.png" alt="Bowl saludable">
+    </div>
+  </section>
+
+  <section class="section" id="funciona">
+    <div class="eco-container">
+      <h2>Cómo funciona</h2>
+      <p>Tres pasos para encontrar opciones saludables cerca de ti.</p>
+      <div class="steps">
+        @for (step of [['1', 'Indica tu ubicación'], ['2', 'Busca y filtra'], ['3', 'Descubre y decide']]; track step[0]) {
+          <article>
+            <b>{{ step[0] }}</b>
+            <h3>{{ step[1] }}</h3>
+            <p>Encuentra alternativas según tu zona y tus preferencias alimentarias.</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="explora">
+    <div class="eco-container">
+      <h2>Explora a tu manera</h2>
+      <p>Productos, comercios y restaurantes para tu día a día.</p>
+      <div class="explore">
+        @for (card of cards; track card[1]) {
+          <article>
+            <img [src]="card[0]" [alt]="card[1]">
+            <div>
+              <h3>{{ card[1] }}</h3>
+              <p>Descubre opciones locales con información clara y saludable.</p>
+              <a routerLink="/buscar">Explorar →</a>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="ai">
+    <div class="eco-container">
+      <div>
+        <span>ETIQUETAS CON IA</span>
+        <h2>Entiende lo que comes de un vistazo</h2>
+        <p>Consulta sugerencias personalizadas basadas en las preferencias registradas en tu cuenta.</p>
+        <a routerLink="/recomendaciones">Ver recomendaciones</a>
+      </div>
+      <img class="ai-image" src="/assets/9e565.png" alt="Ingredientes saludables">
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="eco-container">
+      <h2>Publicaciones disponibles</h2>
+      <p>Productos y platos cargados desde EcoMarket.</p>
+      @if (error) { <p class="api-error" role="alert">{{ error }}</p> }
+      @if (loadingPublications) { <p role="status">Cargando publicaciones…</p> }
+      <div class="explore four">
+        @for (publicacion of publications; track publicacion.id) {
+          <article>
+            <div>
+              <h3>{{ publicacion.nombre }}</h3>
+              <p>{{ publicacion.descripcion || publicacion.categoria }}</p>
+              <a [routerLink]="['/productos', publicacion.id]">Ver publicación →</a>
+            </div>
+          </article>
+        } @empty { @if (!loadingPublications && !error) { <p>No hay publicaciones disponibles.</p> } }
+      </div>
+    </div>
+  </section>
+
+  <section class="business">
+    <div class="eco-container">
+      <h2>¿Tienes un negocio con opciones saludables?</h2>
+      <p>Haz que más personas te encuentren y gestiona todo desde tu propio panel.</p>
+      <a routerLink="/negocio/registro">Registrar mi negocio</a>
+    </div>
+  </section>
+  <section class="cta">
+    <h2>Empieza a descubrir opciones saludables</h2>
+    <p>Crea tu cuenta gratis y recibe recomendaciones según tus preferencias.</p>
+    <a routerLink="/registro">Crear cuenta</a>
+  </section>
+</main>
+
+<footer>© 2026 EcoMarket · Todos los derechos reservados</footer>

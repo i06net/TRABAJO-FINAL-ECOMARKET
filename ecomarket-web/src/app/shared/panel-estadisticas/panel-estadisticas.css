@@ -1,0 +1,38 @@
+:host{display:block}
+.panel-estadisticas{display:grid;gap:22px}
+.controles{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.controles h2{margin:0;font-size:18px}
+.periodo{display:inline-flex;padding:4px;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.periodo button{padding:8px 14px;border:0;border-radius:20px;background:transparent;color:var(--muted);font:600 13px var(--font-semibold);cursor:pointer}
+.periodo button.activo{background:var(--green-fill);color:#fff}
+.actualizando{color:var(--green);font-size:12px}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px}
+.cifras article{display:grid;gap:4px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.cifras span{color:var(--muted);font-size:13px}
+.cifras b{color:var(--ink);font-size:30px;line-height:1.15}
+.cifras small{color:var(--muted);font-size:11px}
+.fila-principal{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:24px;align-items:stretch}
+.tarjeta{padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.tarjeta h3{margin:0 0 6px;font-size:21px}
+.tarjeta>p{margin:0 0 18px;color:var(--muted);font-size:13px}
+.canal{display:grid;gap:8px;margin-bottom:22px}
+.canal>div{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.canal b{color:var(--green)}
+.pista{display:block;height:8px;border-radius:4px;background:var(--soft)}
+.pista span{display:block;height:100%;border-radius:4px;background:var(--green-fill)}
+.canal:not(:first-of-type) .pista span{background:var(--soft-2);filter:saturate(1.6) brightness(.85)}
+.nota{margin:4px 0 0;color:var(--muted);font-size:13px}
+.ranking table{width:calc(100% + 48px);margin:0 -24px -24px;border-collapse:collapse;font-size:14px}
+.ranking th{padding:12px 24px;background:var(--soft);color:var(--muted);font-size:11px;font-weight:700;text-align:left}
+.ranking td{padding:14px 24px;border-top:1px solid var(--line)}
+.ranking td a{color:var(--green);font-weight:700;text-decoration:none}
+.consejo{display:grid;align-content:start;gap:12px;border:0;background:var(--soft)}
+.consejo small{color:var(--green);font-size:11px;font-weight:700}
+.consejo h3{font-size:24px}
+.consejo p{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.boton-principal{display:inline-flex;justify-content:center;margin-top:12px;padding:12px 20px;border-radius:24px;background:var(--green-fill);color:#fff;font-weight:700;text-decoration:none}
+.columna-extra{display:grid;gap:24px}
+.pie{margin:0;color:var(--muted);font-size:12px}
+.texto-tenue{color:var(--muted);font-size:13px}
+@media(max-width:900px){.fila-principal{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.periodo{flex-wrap:wrap}.cifras b{font-size:24px}}

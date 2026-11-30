@@ -1,0 +1,51 @@
+<section class="resenas" aria-labelledby="titulo-resenas">
+  <header class="resenas-cabecera">
+    <div>
+      <h2 id="titulo-resenas">{{ titulo }}</h2>
+      <app-estrellas [valor]="promedio" [total]="resenas.length" />
+    </div>
+    @if (resenas.length) {
+      <ol class="distribucion" aria-label="Distribución de calificaciones">
+        @for (fila of distribucion; track fila.estrellas) {
+          <li><span>{{ fila.estrellas }} ★</span><span class="barra"><span [style.width.%]="fila.porcentaje"></span></span><span>{{ fila.cantidad }}</span></li>
+        }
+      </ol>
+    }
+  </header>
+
+  @if (puedeResenar) {
+    <form class="resena-form" (ngSubmit)="guardar()">
+      <p class="pregunta">{{ propia ? 'Tu reseña' : '¿Cómo fue tu experiencia?' }}</p>
+      <app-estrellas [editable]="true" [valor]="calificacion" (valorChange)="calificacion = $event" etiqueta="Tu calificación" />
+      <label class="campo">Comentario (opcional)
+        <textarea name="comentario" [(ngModel)]="comentario" maxlength="1000" placeholder="Cuenta qué te gustó o qué mejorarías"></textarea>
+      </label>
+      @if (errorFormulario) { <p class="error-form" role="alert">{{ errorFormulario }}</p> }
+      <div class="acciones">
+        <button class="boton principal" type="submit" [disabled]="guardando">{{ guardando ? 'Publicando…' : propia ? 'Actualizar reseña' : 'Publicar reseña' }}</button>
+        @if (propia; as mia) { <button class="boton peligro" type="button" (click)="eliminar(mia)">Eliminar mi reseña</button> }
+      </div>
+    </form>
+  } @else if (sinSesion) {
+    <p class="invitacion"><a routerLink="/login">Inicia sesión</a> con tu cuenta de consumidor para calificar.</p>
+  }
+
+  @if (cargando) {
+    <app-estado-carga forma="lista" [cantidad]="2" texto="Cargando reseñas…" />
+  } @else if (error) {
+    <app-estado-error titulo="No pudimos cargar las reseñas" [mensaje]="error" (reintentar)="cargar()" />
+  } @else {
+    <ul class="lista">
+      @for (resena of resenas; track resena.id) {
+        <li>
+          <div class="autor"><span class="inicial" aria-hidden="true">{{ resena.autor.charAt(0) }}</span><b>{{ resena.autor }}</b>@if (resena.propia) { <em>Tú</em> }</div>
+          <app-estrellas [valor]="resena.calificacion" [mostrarNumero]="false" />
+          <time [attr.datetime]="resena.fecha">{{ resena.fecha | date: 'd MMM y' }}</time>
+          @if (resena.comentario) { <p>{{ resena.comentario }}</p> }
+        </li>
+      } @empty {
+        <li class="vacio">Todavía no hay reseñas. {{ puedeResenar ? 'Sé la primera persona en calificar.' : '' }}</li>
+      }
+    </ul>
+  }
+</section>

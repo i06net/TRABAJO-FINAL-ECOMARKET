@@ -1,0 +1,368 @@
+<app-eco-shell area="business" [role]="role">
+  <section class="page-hero">
+    <div class="eco-container">
+      <small>{{ mode === 'stats' ? (restaurant ? 'EL IMPACTO DE TU RESTAURANTE' : 'EL IMPACTO DE TU COMERCIO') : mode === 'profile' ? 'TU NEGOCIO EN ECOMARKET' : mode === 'list' ? (restaurant ? 'TU CARTA, SIEMPRE AL DÍA' : 'TU CATÁLOGO, SIEMPRE AL DÍA') : 'TU PANEL DE NEGOCIO' }}</small>
+      <h1>{{ mode === 'home' ? '¡Hola, ' + name + '!' : mode === 'list' ? (restaurant ? 'Menús y platos' : 'Mis productos') : mode === 'profile' ? (restaurant ? 'Perfil del restaurante' : 'Perfil del establecimiento') : 'Estadísticas' }}</h1>
+      <p>{{ mode === 'stats' ? (restaurant ? 'Descubre cómo encuentran tu restaurante y qué platos despiertan más interés.' : 'Descubre cómo encuentran tu comercio y qué productos despiertan más interés.') : mode === 'profile' ? 'Actualiza la información que se mostrará en el directorio.' : mode === 'list' ? (restaurant ? 'Organiza tus menús, actualiza precios y comparte lo mejor de tu cocina.' : 'Organiza tus productos, actualiza precios y destaca lo mejor de tu tienda.') : 'Gestiona la información y las publicaciones de tu establecimiento.' }}</p>
+      @if (mode === 'list') {
+        @if (restaurant) {
+          <button type="button" class="secondary-action" (click)="menuFormOpen = !menuFormOpen">+ Crear menú</button>
+          <button type="button" (click)="publicationFormOpen = !publicationFormOpen">+ Añadir plato</button>
+        } @else {
+          <button type="button" (click)="publicationFormOpen = !publicationFormOpen">+ Añadir producto</button>
+        }
+      } @else if (mode === 'stats') {
+        <button type="button" (click)="descargarInforme()">Exportar informe</button>
+      } @else {
+        <a class="hero-action" [routerLink]="mode === 'profile' ? homeRoute : profileRoute">
+          {{ mode === 'profile' ? 'Mi panel' : 'Editar perfil' }}
+        </a>
+      }
+    </div>
+  </section>
+
+  <div class="eco-container workspace">
+    @if (error) { <p class="feedback error" role="alert">{{ error }}</p> }
+    @if (status) { <p class="feedback success" role="status">{{ status }}</p> }
+    @if (loading || loadingPublications) {
+      <app-estado-carga forma="lista" [cantidad]="3" texto="Cargando datos del establecimiento…" />
+    }
+
+    @if (mode === 'profile') {
+      <div class="profile-layout">
+        <section class="profile-sections">
+          <article class="panel form">
+            <header>
+              <h2>Información general</h2>
+              <p>Datos que se muestran en el directorio de EcoMarket.</p>
+            </header>
+          <label>Nombre del establecimiento
+            <input name="nombre" [(ngModel)]="nombre" required>
+          </label>
+          <label>Categoría
+            <select name="categoryId" [(ngModel)]="categoryId" required>
+              <option [ngValue]="null" disabled>Selecciona una categoría</option>
+              @for (categoria of categorias; track categoria.id) {
+                <option [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+              }
+            </select>
+          </label>
+          <label>Descripción
+            <textarea name="descripcion" [(ngModel)]="descripcion"></textarea>
+          </label>
+          </article>
+          <article class="panel form">
+          <h2>Ubicación y contacto</h2>
+          <p>Información de contacto y ubicación usada en los resultados y el mapa.</p>
+          <label>Dirección
+            <input name="direccion" [(ngModel)]="direccion" required>
+          </label>
+          <div class="form-grid">
+            <label>Distrito
+              <input name="distrito" [(ngModel)]="distrito">
+            </label>
+            <label>Teléfono
+              <input name="telefono" [(ngModel)]="telefono" type="tel">
+            </label>
+            <label>Correo de contacto
+              <input name="correoContacto" [(ngModel)]="correoContacto" type="email">
+            </label>
+          </div>
+          <label>Rango de precio
+            <input name="rangoPrecio" [(ngModel)]="rangoPrecio" type="number" min="0">
+          </label>
+          </article>
+          <article class="panel form">
+            <h2>Horario de atención</h2>
+            <p>Los clientes ven si estás «abierto ahora» según este horario. Guarda un día a la vez.</p>
+            @if (horariosGuardados.length) {
+              <ul class="saved-schedule">
+                @for (item of horariosGuardados; track item.diaSemana) {
+                  <li>
+                    <span>{{ diasSemana[item.diaSemana - 1] }}</span>
+                    <span>{{ hora(item.horaApertura) }} – {{ hora(item.horaCierre) }}</span>
+                    <button type="button" class="table-action" [attr.aria-label]="'Quitar horario del ' + diasSemana[item.diaSemana - 1]" (click)="quitarHorario(item.diaSemana)">Quitar</button>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="schema-note">Todavía no registraste horarios.</p>
+            }
+            <div class="form-grid">
+              <label>Día de la semana
+                <select name="scheduleDay" [(ngModel)]="scheduleDay">
+                  <option [ngValue]="1">Lunes</option>
+                  <option [ngValue]="2">Martes</option>
+                  <option [ngValue]="3">Miércoles</option>
+                  <option [ngValue]="4">Jueves</option>
+                  <option [ngValue]="5">Viernes</option>
+                  <option [ngValue]="6">Sábado</option>
+                  <option [ngValue]="7">Domingo</option>
+                </select>
+              </label>
+              <label>Apertura
+                <input name="scheduleOpening" [(ngModel)]="scheduleOpening" type="time">
+              </label>
+              <label>Cierre
+                <input name="scheduleClosing" [(ngModel)]="scheduleClosing" type="time">
+              </label>
+            </div>
+            <button type="button" [disabled]="saving" (click)="guardarHorario()">Guardar horario</button>
+          </article>
+          <div class="profile-actions">
+            <span>Los cambios se ven en el directorio en cuanto los guardas.</span>
+            <button type="button" [disabled]="saving" (click)="guardarPerfil()">
+              {{ saving ? 'Guardando…' : establecimiento ? 'Guardar cambios' : 'Registrar establecimiento' }}
+            </button>
+          </div>
+        </section>
+        <aside class="profile-aside">
+          <article class="panel profile-preview">
+            @if (restaurant) {
+              <img [src]="imagenPerfil()" [alt]="'Imagen de ' + (nombre || 'restaurante')">
+            } @else {
+              <img [src]="imagenPerfil()" [alt]="'Imagen de ' + (nombre || 'establecimiento')">
+            }
+            <div>
+              <small>VISTA PREVIA</small>
+              <span class="status-chip">{{ establecimiento?.estado || 'Sin registrar' }}</span>
+            <h3>{{ nombre || 'Nombre del establecimiento' }}</h3>
+            <p>{{ categoriaSeleccionada }}</p>
+            <p>{{ descripcion || 'La descripción aparecerá aquí.' }}</p>
+            <p>{{ direccion || 'Añade la dirección del establecimiento.' }}{{ distrito ? ' · ' + distrito : '' }}</p>
+            </div>
+          </article>
+          <article class="profile-tip">
+            <small>PERFIL DEL ESTABLECIMIENTO</small>
+            <h2>Información clara para tus clientes.</h2>
+            <p>Completa los datos de ubicación y contacto que sí están disponibles en EcoMarket.</p>
+          </article>
+        </aside>
+      </div>
+    } @else if (mode === 'stats') {
+      @if (establecimiento) {
+        <app-panel-estadisticas modo="negocio" [establecimientoId]="establecimiento.id" [item]="restaurant ? 'platos' : 'productos'"
+          [publicados]="publicacionesPropias.length" [rutaGestion]="restaurant ? '/negocio/restaurante/menus' : '/negocio/comerciante/productos'"
+          [nombreLugar]="restaurant ? 'tu restaurante' : 'tu comercio'" />
+      } @else if (!loading) {
+        <p class="empty">Registra tu establecimiento para ver sus estadísticas.</p>
+      }
+
+
+    } @else {
+    @if (mode === 'list') {
+      <section class="business-metrics list-metrics">
+        <article><small>{{ restaurant ? 'Platos en la carta' : 'Productos en el catálogo' }}</small><p><strong>{{ publicacionesPropias.length }}</strong><span>{{ restaurant ? 'En todos tus menús' : 'En tu tienda' }}</span></p></article>
+        <article><small>Disponibles</small><p><strong>{{ publicacionesDisponiblesCount }}</strong><span>Visibles para tus clientes</span></p></article>
+        <article><small>Por completar</small><p><strong>{{ porCompletarCount }}</strong><span>Sin precio o sin etiquetas</span></p></article>
+      </section>
+    }
+      @if (mode === 'home') {
+        <section class="business-activity">
+          <header>
+            <h2>Tu actividad</h2>
+            <span>Datos de publicaciones actuales</span>
+          </header>
+          <div class="business-metrics">
+            <article><small>Publicaciones públicas</small><strong>{{ publicacionesPropias.length }}</strong></article>
+            <article><small>Disponibles en el listado</small><strong>{{ publicacionesDisponiblesCount }}</strong></article>
+            <article><small>Por completar</small><strong>{{ porCompletarCount }}</strong></article>
+            <article><small>Visitas registradas</small><strong>{{ loadingVisits ? '…' : (visits ?? '—') }}</strong></article>
+          </div>
+          <p>Completa precio, ingredientes y etiquetas para que tus clientes encuentren y elijan tus {{ restaurant ? 'platos' : 'productos' }}.</p>
+        </section>
+      }
+
+      @if (mode === 'list' && publicationFormOpen) {
+        <section class="panel form catalog-create">
+          <header><h2>{{ editingPublication ? 'Editar' : 'Crear' }} {{ item }}</h2><p>La publicación se guardará en el catálogo del establecimiento seleccionado.</p></header>
+          <div class="form-grid">
+            <label>Nombre
+              <input name="publicationName" [(ngModel)]="publicationName" maxlength="150" required>
+            </label>
+            <label>Categoría
+              <select name="publicationCategoryId" [(ngModel)]="publicationCategoryId" required>
+                <option [ngValue]="null" disabled>Selecciona una categoría</option>
+                @for (categoria of categoriasPublicacion; track categoria.id) {
+                  <option [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+                }
+              </select>
+            </label>
+            <label>Precio
+              <input name="publicationPrice" [(ngModel)]="publicationPrice" type="number" min="0" step="0.01">
+            </label>
+            <label>Presentación
+              <input name="publicationPresentation" [(ngModel)]="publicationPresentation" maxlength="80">
+            </label>
+          </div>
+          <label>Descripción
+            <textarea name="publicationDescription" [(ngModel)]="publicationDescription"></textarea>
+          </label>
+          <section class="ia-label" aria-labelledby="titulo-ia">
+            <header>
+              <h3 id="titulo-ia">Leer etiqueta con IA</h3>
+              <p>Sube una foto de la etiqueta del producto: la IA lee los ingredientes y sugiere etiquetas y alérgenos. Revísalos antes de guardar.</p>
+            </header>
+            <div class="ia-actions">
+              <label class="secondary-action file-action">
+                {{ fotoEtiqueta ? 'Cambiar foto' : 'Subir foto de la etiqueta' }}
+                <input type="file" accept="image/*" capture="environment" hidden (change)="elegirFotoEtiqueta($event)">
+              </label>
+              <button type="button" class="secondary-action" [disabled]="leyendoEtiqueta" (click)="leerEtiqueta()">
+                {{ leyendoEtiqueta ? 'Leyendo…' : 'Sugerir desde los ingredientes' }}
+              </button>
+              @if (fotoEtiqueta) { <img class="label-preview" [src]="fotoEtiqueta" alt="Foto de la etiqueta subida"> }
+            </div>
+            @if (lectura; as resultado) {
+              <div class="ia-result" aria-live="polite">
+                <small>{{ resultado.origen === 'ia' ? 'LEÍDO POR LA IA' : resultado.origen === 'reglas' ? 'SUGERIDO POR PALABRAS CLAVE' : 'SIN LECTURA' }}</small>
+                @if (resultado.etiquetas.length) {
+                  <fieldset>
+                    <legend>Etiquetas sugeridas</legend>
+                    @for (etiqueta of resultado.etiquetas; track etiqueta.id) {
+                      <label class="check"><input type="checkbox" [checked]="etiquetasAceptadas.has(etiqueta.id)" (change)="alternarEtiqueta(etiqueta.id)"> {{ etiqueta.nombre }}</label>
+                    }
+                  </fieldset>
+                }
+                @if (resultado.alergenos.length) {
+                  <fieldset>
+                    <legend>Alérgenos detectados</legend>
+                    @for (alergeno of resultado.alergenos; track alergeno.id) {
+                      <label class="check">{{ alergeno.nombre }}
+                        <select [ngModel]="relacionAlergeno(alergeno.id)" (ngModelChange)="cambiarAlergeno(alergeno.id, $event)" [name]="'alergeno-' + alergeno.id">
+                          <option value="contiene">Contiene</option>
+                          <option value="puede_contener">Puede contener (trazas)</option>
+                          <option value="no">No aplica</option>
+                        </select>
+                      </label>
+                    }
+                  </fieldset>
+                }
+                @if (!resultado.etiquetas.length && !resultado.alergenos.length) { <p>No encontramos etiquetas ni alérgenos en el texto.</p> }
+                <button type="button" class="table-action" (click)="descartarLectura()">Descartar sugerencias</button>
+              </div>
+            }
+          </section>
+          <label>Ingredientes
+            <textarea name="publicationIngredients" [(ngModel)]="publicationIngredients"></textarea>
+          </label>
+          <div class="profile-actions">
+            <button type="button" class="secondary-action" [disabled]="saving" (click)="cancelarEdicionPublicacion()">Cancelar</button>
+            <button type="button" [disabled]="saving || !categoriasPublicacion.length" (click)="crearPublicacion()">
+              {{ saving ? 'Guardando…' : editingPublication ? 'Guardar cambios' : 'Publicar ' + item }}
+            </button>
+          </div>
+          @if (!categoriasPublicacion.length) { <p class="schema-note">No hay categorías para este tipo de publicación.</p> }
+        </section>
+      }
+      @if (mode === 'list' && restaurant && menuFormOpen) {
+        <section class="panel form catalog-create">
+          <header><h2>Crear y completar menú</h2><p>Crea un menú y agrégale platos con su número de menú.</p></header>
+          <label>Nombre del nuevo menú
+            <input name="menuName" [(ngModel)]="menuName" maxlength="120">
+          </label>
+          <button type="button" [disabled]="saving" (click)="crearMenu()">Crear menú</button>
+          <div class="form-grid">
+            <label>ID del menú
+              <input name="menuId" [(ngModel)]="menuId" type="number" min="1">
+            </label>
+            <label>Plato
+              <select name="menuPublicationId" [(ngModel)]="menuPublicationId">
+                <option [ngValue]="null" disabled>Selecciona un plato</option>
+                @for (plato of publicacionesPropias; track plato.id) {
+                  <option [ngValue]="plato.id">{{ plato.nombre }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <button type="button" [disabled]="saving" (click)="asociarPlato()">Agregar plato al menú</button>
+        </section>
+      }
+
+      <div class="business-dashboard" [class.home-dashboard]="mode === 'home'">
+        <section class="panel table">
+          <header>
+            <div>
+              <h2>{{ mode === 'home' ? 'Tus publicaciones' : restaurant ? 'Menús y platos' : 'Mis productos' }}</h2>
+              @if (mode === 'home') { <p>Revisa el estado de las publicaciones de tu establecimiento.</p> }
+            </div>
+            <a [routerLink]="restaurant ? '/negocio/restaurante/menus' : '/negocio/comerciante/productos'">Ver catálogo →</a>
+          </header>
+          @if (mode === 'list') {
+            <div class="filters">
+              <span class="all-chip">Todos · {{ publicacionesPropias.length }}</span>
+              <label class="search-pill">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+                <input id="filtro" name="filtro" [(ngModel)]="filtro" [placeholder]="restaurant ? 'Buscar plato o ingrediente' : 'Buscar producto o ingrediente'" aria-label="Buscar en el catálogo">
+              </label>
+              <select id="categoriaFiltro" name="categoriaFiltro" class="pill-select" [(ngModel)]="categoriaFiltro" aria-label="Categoría">
+                <option value="todas">Categoría: Todas</option>
+                @for (categoria of categoriasPublicacion; track categoria.id) {
+                  <option [value]="categoria.nombre">{{ categoria.nombre }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="thead"><span>{{ restaurant ? 'PLATO' : 'PRODUCTO' }}</span><span>CATEGORÍA</span><span>PRECIO</span><span>ETIQUETAS</span><span>ESTADO</span><span>ACCIÓN</span></div>
+          @for (publicacion of publicacionesVisibles; track publicacion.id) {
+            <div class="tr">
+              <span class="business-publication">
+                <img [src]="imagenPublicacion(publicacion)" [alt]="'Imagen de ' + publicacion.nombre">
+                <span><b>{{ publicacion.nombre }}</b><small>{{ publicacion.descripcion || publicacion.presentacion || 'Sin descripción disponible' }}</small>
+                  <app-estrellas class="row-stars" [valor]="publicacion.calificacionPromedio" [total]="publicacion.totalResenas ?? 0" /></span>
+              </span>
+              <span class="muted-cell">{{ publicacion.categoria }}</span>
+              <span class="price-cell" [class.muted-cell]="publicacion.precio === null">{{ publicacion.precio === null ? 'Sin definir' : 'S/ ' + publicacion.precio.toFixed(2).replace('.', ',') }}</span>
+              <span class="tag-text" [class.muted-cell]="!publicacion.etiquetas?.length">{{ publicacion.etiquetas?.length ? publicacion.etiquetas!.join(' · ') : 'Por completar' }}</span>
+              <span><em [class.unavailable]="!publicacion.disponible">{{ publicacion.estado === 'publicada' ? 'Publicado' : publicacion.estado === 'borrador' ? 'Borrador' : publicacion.estado === 'oculta' ? 'Oculto' : 'Archivado' }}</em></span>
+              <span class="row-actions">
+                @if (publicacion.estado === 'publicada') {
+                  <button type="button" class="link-action" (click)="editarPublicacion(publicacion)">Editar</button>
+                  <button type="button" class="link-action muted" [attr.aria-label]="'Ocultar ' + publicacion.nombre" (click)="ocultar(publicacion)">Ocultar</button>
+                } @else { <span>—</span> }
+              </span>
+            </div>
+          } @empty {
+            @if (!loading && !loadingPublications) { <p class="empty">No hay publicaciones disponibles para este establecimiento.</p> }
+          }
+          @if (mode === 'list' && totalPaginas > 1) {
+            <div class="pagination">
+              <span>{{ publicacionesPropias.length }} publicaciones</span>
+              <button type="button" [disabled]="pagina <= 1" (click)="paginaAnterior()">Anterior</button>
+              <span>{{ paginaActual }} / {{ totalPaginas }}</span>
+              <button type="button" [disabled]="paginaActual >= totalPaginas" (click)="paginaSiguiente()">Siguiente</button>
+            </div>
+          }
+        </section>
+
+        @if (mode === 'home') {
+          <aside class="business-aside">
+            <article class="panel establishment-summary">
+              <h2>Tu establecimiento</h2>
+              @if (establecimiento) {
+                <span class="status-chip">{{ establecimiento.estado }}</span>
+                <h3>{{ establecimiento.nombre }}</h3>
+                <p>{{ establecimiento.categoria }} · {{ establecimiento.tipo }}</p>
+                <p>{{ establecimiento.direccion }}{{ establecimiento.distrito ? ' · ' + establecimiento.distrito : '' }}</p>
+              } @else {
+                <h3>Completa tu perfil</h3>
+                <p>Registra la información del establecimiento para continuar.</p>
+              }
+              <a [routerLink]="restaurant ? '/negocio/restaurante/perfil' : '/negocio/comerciante/perfil'">
+                {{ establecimiento ? 'Revisar perfil' : 'Completar perfil' }} →
+              </a>
+            </article>
+            <article class="business-tip">
+              <small>INFORMACIÓN DEL CATÁLOGO</small>
+              <h2>Ayuda a tus clientes a elegir.</h2>
+              <p>Completa ingredientes y datos nutricionales en tus publicaciones cuando estén disponibles.</p>
+              <a [routerLink]="restaurant ? '/negocio/restaurante/menus' : '/negocio/comerciante/productos'">
+                Revisar publicaciones →
+              </a>
+            </article>
+          </aside>
+        }
+      </div>
+    }
+  </div>
+</app-eco-shell>

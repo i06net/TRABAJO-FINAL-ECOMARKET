@@ -1,0 +1,36 @@
+<header class="eco-header"><div class="eco-container header-row">
+  <a class="brand" [routerLink]="brandRoute" aria-label="EcoMarket, ir al inicio">
+    <span class="brand-mark"><img src="/assets/c6f26.svg" alt=""><img src="/assets/c2671.svg" alt=""></span>
+    EcoMarket
+  </a>
+  <span class="area-badge">{{ badge }}</span><span class="header-spacer"></span>
+  <button class="theme-toggle" type="button" [attr.aria-pressed]="tema.tema() === 'dark'" [attr.aria-label]="textoTema" [title]="textoTema" (click)="tema.alternar()">
+    <span aria-hidden="true">{{ tema.tema() === 'dark' ? '☀' : '☾' }}</span>
+  </button>
+  @if (conSesion) {
+    @if (area === 'consumer') {
+      <a class="pill" routerLink="/mis-guardados">Mis guardados</a>
+    } @else {
+      <a class="pill" [routerLink]="area === 'admin' ? '/' : homeRoute">{{ area === 'admin' ? 'Ver plataforma ↗' : 'Ver mi negocio ↗' }}</a>
+    }
+    <a class="pill" routerLink="/mi-cuenta">
+      @if (foto) { <img class="pill-avatar" [src]="foto" alt=""> }
+      Mi cuenta
+    </a>
+    <button class="text-action" type="button" (click)="salir()">Salir</button>
+  } @else {
+    <a class="pill" routerLink="/login">Iniciar sesión</a>
+    <a class="pill primary-pill" routerLink="/registro">Crear cuenta</a>
+  }
+</div></header>
+<nav class="eco-nav" aria-label="Secciones"><div class="eco-container nav-row">
+  @for (item of nav; track item[0]) { <a [routerLink]="item[1]" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">{{ item[0] }}</a> }
+  <span></span>
+  @if (area === 'consumer') {
+    <a class="place-link" routerLink="/mapa">Centro · Cambiar ubicación</a>
+  } @else {
+    <small>{{ area === 'admin' ? 'Rol: Administrador' : 'Cuenta de negocio' }}</small>
+  }
+</div></nav>
+<main><ng-content /></main>
+<footer class="eco-footer"><div class="eco-container"><span>© 2026 EcoMarket · Alimentación saludable, cerca de ti.</span><nav><span>Centro de ayuda</span><span>Privacidad</span><span>Términos</span></nav></div></footer>

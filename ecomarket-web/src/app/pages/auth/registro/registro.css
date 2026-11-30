@@ -1,0 +1,18 @@
+.auth-card {
+  max-width:460px;
+  margin:48px auto;
+}
+
+.formulario {
+  display:grid;
+  gap:12px;
+  margin-top:20px;
+}
+
+.error {
+  color:var(--danger);
+}
+
+.mensaje {
+  color:var(--green);
+}

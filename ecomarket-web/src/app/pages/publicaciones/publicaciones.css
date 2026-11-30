@@ -1,0 +1,8 @@
+.error {
+  color:var(--danger);
+}
+
+table {
+  width:100%;
+  margin-top:16px;
+}

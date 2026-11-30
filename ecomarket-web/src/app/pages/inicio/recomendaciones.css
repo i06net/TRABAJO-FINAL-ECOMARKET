@@ -1,0 +1,7 @@
+.recomendacion {
+  margin-top:12px;
+}
+
+.error {
+  color:var(--danger);
+}

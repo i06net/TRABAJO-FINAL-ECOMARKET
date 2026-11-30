@@ -1,0 +1,97 @@
+<app-eco-shell [area]="area" [role]="rolNegocio">
+  <div class="eco-container cuenta">
+    <header class="cabecera">
+      <h1>Mi cuenta</h1>
+      <p>Tus datos se guardan en EcoMarket y se usan en todos tus dispositivos.</p>
+    </header>
+
+    @if (cargando) {
+      <app-estado-carga forma="lista" [cantidad]="3" texto="Cargando tu perfil…" />
+    } @else if (error) {
+      <app-estado-error titulo="No pudimos cargar tu perfil" [mensaje]="error" (reintentar)="cargar()" />
+    } @else if (perfil) {
+      <div class="rejilla">
+        <section class="tarjeta identidad" aria-labelledby="t-foto">
+          <h2 id="t-foto" class="visualmente-oculto">Foto de perfil</h2>
+          @if (perfil.fotoPerfil) {
+            <img class="avatar" [src]="perfil.fotoPerfil" alt="Tu foto de perfil">
+          } @else {
+            <span class="avatar" aria-hidden="true">{{ perfil.nombre.charAt(0).toUpperCase() }}</span>
+          }
+          <p class="nombre">{{ perfil.nombre }} {{ perfil.apellidos || '' }}</p>
+          <p class="texto-tenue">{{ perfil.correo }} · {{ nombreRol }}</p>
+          <div class="acciones-foto">
+            <label class="boton" [class.deshabilitado]="subiendoFoto">
+              {{ subiendoFoto ? 'Subiendo…' : perfil.fotoPerfil ? 'Cambiar foto' : 'Subir foto' }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" class="visualmente-oculto" [disabled]="subiendoFoto" (change)="cambiarFoto($event)">
+            </label>
+            @if (perfil.fotoPerfil) { <button type="button" class="boton peligro" (click)="quitarFoto()">Quitar</button> }
+          </div>
+          @if (errorFoto) { <p class="error" role="alert">{{ errorFoto }}</p> }
+          @if (esConsumidor) {
+            <nav class="atajos" aria-label="Accesos de tu cuenta">
+              <a routerLink="/mis-guardados">Mis guardados</a>
+              <a routerLink="/plan-semanal">Mi plan semanal</a>
+              <a routerLink="/comparar">Comparador</a>
+            </nav>
+          }
+        </section>
+
+        <div class="columna">
+          <form class="tarjeta" (ngSubmit)="guardarDatos()" aria-labelledby="t-datos">
+            <h2 id="t-datos">Datos personales</h2>
+            <div class="dos">
+              <label class="campo">Nombre<input name="nombre" [(ngModel)]="nombre" maxlength="100" required autocomplete="given-name"></label>
+              <label class="campo">Apellidos<input name="apellidos" [(ngModel)]="apellidos" maxlength="100" autocomplete="family-name"></label>
+            </div>
+            <label class="campo">Correo electrónico<input [value]="perfil.correo" disabled><small>El correo identifica tu cuenta y no se puede cambiar.</small></label>
+            @if (errorDatos) { <p class="error" role="alert">{{ errorDatos }}</p> }
+            <button class="boton principal" type="submit" [disabled]="guardandoDatos">{{ guardandoDatos ? 'Guardando…' : 'Guardar datos' }}</button>
+          </form>
+
+          <form class="tarjeta" (ngSubmit)="cambiarClave()" aria-labelledby="t-clave">
+            <h2 id="t-clave">Contraseña</h2>
+            <label class="campo">Contraseña actual<input name="actual" type="password" [(ngModel)]="actual" required autocomplete="current-password"></label>
+            <div class="dos">
+              <label class="campo">Nueva contraseña<input name="nueva" type="password" [(ngModel)]="nueva" minlength="8" maxlength="72" required autocomplete="new-password"><small>Mínimo 8 caracteres.</small></label>
+              <label class="campo">Repite la nueva<input name="confirmacion" type="password" [(ngModel)]="confirmacion" required autocomplete="new-password"></label>
+            </div>
+            @if (errorClave) { <p class="error" role="alert">{{ errorClave }}</p> }
+            <button class="boton principal" type="submit" [disabled]="guardandoClave">{{ guardandoClave ? 'Cambiando…' : 'Cambiar contraseña' }}</button>
+          </form>
+
+          @if (esConsumidor) {
+            <form class="tarjeta" (ngSubmit)="guardarDieta()" aria-labelledby="t-dieta">
+              <h2 id="t-dieta">Alérgenos y preferencias</h2>
+              <p class="texto-tenue">Marcamos en rojo los productos y platos que declaran estos alérgenos, y los usamos para tu plan semanal.</p>
+              <fieldset>
+                <legend>Alérgenos que debes evitar</legend>
+                @for (alergeno of alergenos; track alergeno.id) {
+                  <div class="fila-alergeno">
+                    <span>{{ alergeno.nombre }}</span>
+                    <select [name]="'alergeno-' + alergeno.id" [(ngModel)]="restricciones[alergeno.id]" [attr.aria-label]="'Restricción para ' + alergeno.nombre">
+                      <option value="ninguna">Sin restricción</option>
+                      <option value="alergia">Alergia</option>
+                      <option value="intolerancia">Intolerancia</option>
+                    </select>
+                  </div>
+                } @empty { <p class="texto-tenue">Cargando alérgenos…</p> }
+              </fieldset>
+              <fieldset>
+                <legend>Lo que prefieres</legend>
+                <div class="chips">
+                  @for (etiqueta of etiquetas; track etiqueta.id) {
+                    <button type="button" class="chip" [class.activa]="preferidas.has(etiqueta.id)" [attr.aria-pressed]="preferidas.has(etiqueta.id)" (click)="alternarPreferencia(etiqueta.id)">{{ etiqueta.nombre }}</button>
+                  }
+                </div>
+              </fieldset>
+              <p class="nota">EcoMarket muestra lo que declara cada negocio; no certifica que un alimento sea seguro para ti.</p>
+              @if (errorDieta) { <p class="error" role="alert">{{ errorDieta }}</p> }
+              <button class="boton principal" type="submit" [disabled]="guardandoDieta">{{ guardandoDieta ? 'Guardando…' : 'Guardar alérgenos y preferencias' }}</button>
+            </form>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</app-eco-shell>

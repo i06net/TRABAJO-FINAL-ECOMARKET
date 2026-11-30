@@ -1,0 +1,203 @@
+<app-eco-shell area="admin">
+  <section class="page-hero">
+    <div class="eco-container">
+      <small>ADMINISTRACIÓN DE ECOMARKET</small>
+      <h1>{{ title }}</h1>
+      <p>{{ mode === 'users' ? 'Cuentas registradas en EcoMarket por tipo de usuario.' : mode === 'businesses' ? 'Revisa solicitudes y administra los establecimientos registrados.' : mode === 'moderation' ? 'Revisa los reportes recibidos y modera publicaciones.' : mode === 'stats' ? 'Visitas por día, contenidos más vistos y usuarios registrados en la plataforma.' : 'Supervisa los establecimientos y publicaciones actuales de la plataforma.' }}</p>
+      @if (mode === 'home') {
+        <a class="hero-action" routerLink="/admin/establecimientos">Revisar solicitudes · {{ establecimientosPendientes }}</a>
+      } @else if (mode === 'businesses' || mode === 'moderation') {
+        <button type="button" (click)="exportar()">Exportar listado</button>
+      }
+    </div>
+  </section>
+
+  <div class="eco-container workspace">
+    @if (error) { <p class="feedback error" role="alert">{{ error }}</p> }
+    @if (status) { <p class="feedback success" role="status">{{ status }}</p> }
+    @if (loading) { <app-estado-carga forma="lista" [cantidad]="3" texto="Cargando datos actuales…" /> }
+
+    @if (mode === 'home' || mode === 'stats') {
+      <section class="stats">
+        <article><span>Establecimientos activos</span><b>{{ establecimientosActivos }}</b></article>
+        <article><span>Solicitudes pendientes</span><b>{{ establecimientosPendientes }}</b></article>
+        <article><span>Publicaciones visibles</span><b>{{ publicaciones.length }}</b></article>
+        <article><span>Visitas últimos 30 días</span><b>{{ loadingStats ? '…' : (visitasUltimos30Dias ?? '—') }}</b></article>
+      </section>
+      @if (mode === 'home') {
+        <div class="quick-links">
+          <a routerLink="/admin/establecimientos">Revisar establecimientos →</a>
+          <a routerLink="/admin/moderacion">Moderar publicaciones →</a>
+          <a routerLink="/administracion/categorias">Gestionar categorías →</a>
+        </div>
+      } @else {
+        <app-panel-estadisticas modo="plataforma" />
+      }
+    } @else if (mode === 'users') {
+      <section class="admin-metrics">
+        <article><small>Cuentas registradas</small><strong>{{ totalUsuarios }}</strong></article>
+        @for (grupo of usuariosPorRol; track grupo.rol) {
+          <article><small>{{ nombreRol(grupo.rol) }}</small><strong>{{ grupo.total }}</strong></article>
+        }
+      </section>
+      <section class="panel">
+        <h2>Cuentas por tipo</h2>
+        <p>Los negocios se aprueban o rechazan desde Establecimientos, y las publicaciones reportadas se revisan en Moderación.</p>
+      </section>
+    } @else if (mode === 'businesses') {
+      <section class="admin-metrics">
+        <article><small>Establecimientos registrados</small><strong>{{ establecimientos.length }}</strong></article>
+        <article><small>Activos</small><strong>{{ establecimientosActivos }}</strong></article>
+        <article class="pending-metric"><small>Solicitudes pendientes</small><strong>{{ establecimientosPendientes }}</strong></article>
+        <article><small>Rechazados</small><strong>{{ establecimientosRechazados }}</strong></article>
+      </section>
+
+      <div class="admin-directory">
+        <section class="panel table">
+          <header><h2>Directorio de establecimientos</h2></header>
+          <div class="status-filters" aria-label="Filtrar por estado">
+            @for (estado of estadosFiltro; track estado) {
+              <button
+                type="button"
+                [class.selected]="estadoFiltro === estado"
+                (click)="estadoFiltro = estado">
+                {{ estado === 'todos' ? 'Todos' : estado === 'pendiente' ? 'Pendientes' : estado === 'activo' ? 'Activos' : 'Rechazados' }}
+                · {{ estado === 'todos' ? establecimientos.length : estado === 'pendiente' ? establecimientosPendientes : estado === 'activo' ? establecimientosActivos : establecimientosRechazados }}
+              </button>
+            }
+          </div>
+          <div class="filters">
+            <label for="filtro">Buscar</label>
+            <input id="filtro" name="filtro" [(ngModel)]="filtro" placeholder="Nombre, correo o distrito">
+          </div>
+          <div class="thead"><span>ESTABLECIMIENTO</span><span>TIPO</span><span>ESTADO</span><span>ACCIÓN</span></div>
+          @for (establecimiento of establecimientosFiltrados; track establecimiento.id) {
+            <div class="tr" [class.selected-row]="establecimientoSeleccionadoId === establecimiento.id">
+              <span>
+                <b>{{ establecimiento.nombre }}</b>
+                <small>{{ establecimiento.estado === 'pendiente' ? 'Pendiente de aprobación' : establecimiento.categoria }}</small>
+              </span>
+              <span>{{ establecimiento.tipo }} · {{ establecimiento.distrito || 'Distrito no informado' }}</span>
+              <span><em [class.pending]="establecimiento.estado === 'pendiente'">{{ establecimiento.estado }}</em></span>
+              <span>
+                <button type="button" class="select-action" (click)="seleccionarEstablecimiento(establecimiento)">
+                  {{ establecimientoSeleccionadoId === establecimiento.id ? 'Seleccionado' : 'Revisar' }}
+                </button>
+              </span>
+            </div>
+          } @empty { @if (!loading) { <p class="empty">No hay establecimientos para estos filtros.</p> } }
+          <p class="directory-count">{{ establecimientosFiltrados.length }} establecimientos en esta vista</p>
+        </section>
+
+        <aside class="panel review-panel">
+          <h2>Revisar solicitud</h2>
+          @if (establecimientoSeleccionado; as establecimiento) {
+            <h3>{{ establecimiento.nombre }}</h3>
+            <p>{{ establecimiento.tipo }} · {{ establecimiento.categoria }}</p>
+            <span class="review-status">{{ establecimiento.estado }}</span>
+            <dl>
+              <dt>Dirección</dt><dd>{{ establecimiento.direccion }}{{ establecimiento.distrito ? ' · ' + establecimiento.distrito : '' }}</dd>
+              <dt>Contacto</dt><dd>{{ establecimiento.correoContacto || establecimiento.telefono || 'No informado' }}</dd>
+              <dt>Solicitud recibida</dt><dd>{{ establecimiento.fechaRegistro }}</dd>
+            </dl>
+            @if (establecimiento.estado !== 'activo') {
+              <label class="observaciones">Motivo u observaciones
+                <textarea name="observaciones" [(ngModel)]="observaciones" placeholder="Obligatorio al solicitar cambios o rechazar"></textarea>
+              </label>
+              <div class="review-actions">
+                <button type="button" [disabled]="saving" (click)="revisar(establecimiento, 'aprobada')">Aprobar</button>
+                <button type="button" class="secondary" [disabled]="saving" (click)="revisar(establecimiento, 'cambios')">Solicitar cambios</button>
+                <button type="button" class="reject" [disabled]="saving" (click)="revisar(establecimiento, 'rechazada')">Rechazar solicitud</button>
+              </div>
+            } @else {
+              <p>Este establecimiento ya está activo.</p>
+            }
+          } @else {
+            <p class="empty">Selecciona un establecimiento para revisar sus datos.</p>
+          }
+        </aside>
+      </div>
+      <aside class="review-note">
+        <strong>Revisa antes de aprobar</strong>
+        <p>Valida los datos de ubicación y contacto. La aprobación no certifica la seguridad alimentaria.</p>
+      </aside>
+    } @else {
+      @if (mode === 'moderation') {
+        <section class="admin-metrics">
+          <article><small>Reportes abiertos</small><strong>{{ reportesAbiertos }}</strong></article>
+          <article><small>En revisión</small><strong>{{ reportesEnRevision }}</strong></article>
+          <article><small>Resueltos o descartados</small><strong>{{ reportesResueltos }}</strong></article>
+          <article><small>Publicaciones disponibles</small><strong>{{ publicaciones.length }}</strong></article>
+        </section>
+        <div class="admin-directory report-directory">
+          <section class="panel table">
+            <header><h2>Reportes de publicaciones</h2></header>
+            <div class="thead"><span>PUBLICACIÓN</span><span>ESTABLECIMIENTO</span><span>MOTIVO</span><span>ESTADO</span><span>ACCIÓN</span></div>
+            @for (reporte of reportes; track reporte.id) {
+              <div class="tr" [class.selected-row]="reporteSeleccionadoId === reporte.id">
+                <span><b>{{ reporte.publicacionNombre }}</b><small>{{ reporte.fechaReporte | date:'mediumDate' }}</small></span>
+                <span>{{ reporte.establecimientoNombre }}</span>
+                <span>{{ reporte.motivo }}</span>
+                <span><em [class.pending]="reporte.estado === 'abierto'">{{ reporte.estado }}</em></span>
+                <span><button type="button" class="select-action" (click)="seleccionarReporte(reporte)">Revisar</button></span>
+              </div>
+            } @empty {
+              <p class="empty">{{ loadingReports ? 'Cargando reportes…' : 'No hay reportes registrados.' }}</p>
+            }
+          </section>
+          <aside class="panel review-panel">
+            <h2>Resolver reporte</h2>
+            @if (reporteSeleccionado; as reporte) {
+              <h3>{{ reporte.publicacionNombre }}</h3>
+              <p>{{ reporte.establecimientoNombre }} · {{ reporte.motivo }}</p>
+              <p>{{ reporte.descripcion || 'El usuario no agregó detalles.' }}</p>
+              <label class="observaciones">Estado
+                <select name="estadoReporte" [(ngModel)]="estadoReporte">
+                  <option value="abierto">Abierto</option>
+                  <option value="en_revision">En revisión</option>
+                  <option value="resuelto">Resuelto</option>
+                  <option value="descartado">Descartado</option>
+                </select>
+              </label>
+              <label class="observaciones">Acción
+                <select name="accionReporte" [(ngModel)]="accionReporte">
+                  <option [ngValue]="null">Sin acción</option>
+                  <option value="pedir_correccion">Solicitar corrección</option>
+                  <option value="descartar">Descartar reporte</option>
+                  <option value="ocultar">Ocultar publicación</option>
+                </select>
+              </label>
+              <label class="observaciones">Comentario de administración
+                <textarea name="comentarioReporte" [(ngModel)]="comentarioReporte"></textarea>
+              </label>
+              <button type="button" [disabled]="saving" (click)="revisarReporte(reporte)">
+                {{ saving ? 'Guardando…' : 'Guardar revisión' }}
+              </button>
+            } @else {
+              <p class="empty">Selecciona un reporte para revisarlo.</p>
+            }
+          </aside>
+        </div>
+        <p class="note">Las etiquetas se asignan a cada publicación al crearla o con la lectura de etiquetas con IA.</p>
+      }
+      <section class="panel table">
+        <header><h2>Publicaciones visibles</h2></header>
+        <div class="filters">
+          <label for="filtroPublicacion">Buscar</label>
+          <input id="filtroPublicacion" name="filtro" [(ngModel)]="filtro" placeholder="Nombre o categoría">
+        </div>
+        <div class="thead"><span>NOMBRE</span><span>CATEGORÍA</span><span>PRECIO</span><span>ESTADO</span><span>ACCIÓN</span></div>
+        @for (publicacion of publicacionesFiltradas; track publicacion.id) {
+          <div class="tr">
+            <span><b>{{ publicacion.nombre }}</b></span>
+            <span>{{ publicacion.categoria }}</span>
+            <span>{{ publicacion.precio === null ? 'No informado' : 'S/ ' + publicacion.precio.toFixed(2) }}</span>
+            <span><em>{{ publicacion.estado }}</em></span>
+            <span><button type="button" [disabled]="publicacion.estado !== 'publicada'" (click)="ocultar(publicacion)">Ocultar</button></span>
+          </div>
+        } @empty { @if (!loadingPublications) { <p class="empty">No hay publicaciones que coincidan con la búsqueda.</p> } }
+        <p class="note">La integración actual permite ocultar publicaciones; no integra reportes ni un flujo de apelación.</p>
+      </section>
+    }
+  </div>
+</app-eco-shell>

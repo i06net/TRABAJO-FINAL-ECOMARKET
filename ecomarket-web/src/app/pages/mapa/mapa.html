@@ -1,0 +1,96 @@
+<app-eco-shell area="consumer">
+  <section class="map-hero">
+    <div class="eco-container map-hero-row">
+      <div>
+        <small class="eyebrow">DESCUBRE TU COMUNIDAD</small>
+        <h1>Lo saludable está más cerca de lo que crees</h1>
+        <p>Encuentra comercios y restaurantes y prepara tu próxima visita.</p>
+      </div>
+      <div class="hero-tools">
+        <button type="button" class="pill-button" [disabled]="cargando" (click)="usarUbicacion()">{{ textoPartida }} · Cambiar ubicación</button>
+        <form class="district-search" role="search" (ngSubmit)="buscarPorDistrito()">
+          <input name="distrito" [(ngModel)]="distrito" placeholder="Buscar distrito" aria-label="Buscar por distrito">
+          <select name="radioKm" [(ngModel)]="radioKm" aria-label="Radio de búsqueda">
+            <option [ngValue]="2">2 km</option>
+            <option [ngValue]="5">5 km</option>
+            <option [ngValue]="10">10 km</option>
+            <option [ngValue]="20">20 km</option>
+          </select>
+          <button type="submit" [disabled]="cargando">Buscar</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="eco-container map-page">
+    @if (error) { <p class="map-error" role="alert">{{ error }}</p> }
+    @if (aviso) { <p class="map-notice" role="status">{{ aviso }}</p> }
+
+    <div class="map-layout">
+      <aside class="map-results" aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista" aria-live="polite">{{ visibles.length }} establecimientos cerca de ti</h2>
+        <p class="list-meta">{{ cargando ? 'Cargando…' : 'Desde ' + textoPartida + ' · Ordenados por distancia' }}{{ soloAbiertos ? ' · Abiertos ahora' : '' }}</p>
+        <div class="tabs" role="group" aria-label="Tipo de establecimiento">
+          <button type="button" [class.selected]="tipo === 'todos'" [attr.aria-pressed]="tipo === 'todos'" (click)="cambiarTipo('todos')">Todos · {{ conteoTipos.todos }}</button>
+          <button type="button" [class.selected]="tipo === 'comercio'" [attr.aria-pressed]="tipo === 'comercio'" (click)="cambiarTipo('comercio')">Comercios · {{ conteoTipos.comercio }}</button>
+          <button type="button" [class.selected]="tipo === 'restaurante'" [attr.aria-pressed]="tipo === 'restaurante'" (click)="cambiarTipo('restaurante')">Restaurantes · {{ conteoTipos.restaurante }}</button>
+        </div>
+        <div class="map-result-list">
+          @for (establecimiento of visibles; track establecimiento.id; let i = $index) {
+            <article class="place" [class.selected]="seleccionado?.id === establecimiento.id">
+              <img [src]="imagen(establecimiento)" alt="" loading="lazy">
+              <div>
+                <small><b>{{ i + 1 }}</b> · {{ establecimiento.tipo === 'restaurante' ? 'Restaurante' : 'Comercio' }} · {{ distancia(establecimiento) }}</small>
+                <h3><button type="button" (click)="seleccionar(establecimiento)">{{ establecimiento.nombre }}</button></h3>
+                <p>{{ establecimiento.categoria }}{{ establecimiento.distrito ? ' · ' + establecimiento.distrito : '' }}</p>
+                <p class="state" [class.closed]="establecimiento.abiertoAhora === false">{{ horarioCorto(establecimiento) }}</p>
+                <a [href]="(establecimiento.tipo === 'restaurante' ? '/restaurantes/' : '/establecimientos/') + establecimiento.id + '?origen=mapa'"
+                   (click)="$event.preventDefault(); seleccionar(establecimiento); verEstablecimiento()">Ver {{ establecimiento.tipo === 'restaurante' ? 'restaurante' : 'comercio' }} →</a>
+              </div>
+            </article>
+          } @empty {
+            @if (!cargando) {
+              <p class="map-empty">{{ soloAbiertos ? 'Ningún establecimiento de esta zona está abierto ahora.' : 'No hay establecimientos para mostrar. Busca por distrito o en otra zona del mapa.' }}</p>
+            }
+          }
+        </div>
+        <p class="list-note">Mostrando los establecimientos de esta zona.</p>
+      </aside>
+
+      <div class="map-canvas">
+        <div id="ecomarket-mapa" role="region" aria-label="Mapa de establecimientos"></div>
+        <div class="map-tools top">
+          <button type="button" [class.selected]="soloAbiertos" [attr.aria-pressed]="soloAbiertos" (click)="alternarAbiertos()">Abierto ahora</button>
+          <button type="button" [disabled]="cargando" (click)="buscarEnZona()">Buscar en esta zona</button>
+        </div>
+        <div class="map-zoom">
+          <button type="button" aria-label="Acercar" (click)="zoom(1)">+</button>
+          <button type="button" aria-label="Alejar" (click)="zoom(-1)">−</button>
+        </div>
+        <button type="button" class="map-tools center-me" [disabled]="cargando" (click)="usarUbicacion()">Centrar en mí</button>
+        @if (seleccionado; as establecimiento) {
+          <section class="selected-card" aria-label="Establecimiento seleccionado">
+            <img [src]="imagen(establecimiento)" alt="">
+            <div>
+              <h3>{{ establecimiento.nombre }}</h3>
+              <p>{{ distancia(establecimiento) }} · {{ establecimiento.categoria }}</p>
+              <p class="state" [class.closed]="establecimiento.abiertoAhora === false">{{ horarioCorto(establecimiento) }}</p>
+              @if (ruta) { <p class="route-info" role="status"><b>Ruta:</b> {{ textoRuta }}</p> }
+              <div class="selected-actions">
+                <button type="button" class="primary" [disabled]="calculandoRuta" (click)="comoLlegar()">
+                  {{ calculandoRuta ? 'Calculando…' : ruta ? 'Recalcular ruta' : 'Cómo llegar →' }}
+                </button>
+                <button type="button" class="outline" (click)="verEstablecimiento()">Ver detalle</button>
+                @if (ruta) { <button type="button" class="link" (click)="quitarRuta()">Quitar ruta</button> }
+              </div>
+              @if (enlaceGoogleMaps; as enlace) {
+                <a class="external-route" [href]="enlace" target="_blank" rel="noopener">Indicaciones en Google Maps ↗</a>
+              }
+            </div>
+          </section>
+        }
+        <p class="map-attribution">OpenStreetMap · rutas a pie con OSRM</p>
+      </div>
+    </div>
+  </section>
+</app-eco-shell>
